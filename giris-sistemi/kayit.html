@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>DATUM — Katılım Kayıt Formu</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #4338ca;
+      --primary-hover: #3730a3;
+      --primary-soft: #eef2ff;
+      --emerald: #059669;
+      --emerald-bg: #d1fae5;
+      --emerald-border: #6ee7b7;
+      --red: #dc2626;
+      --red-bg: #fee2e2;
+      --red-border: #fca5a5;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --amber-border: #fcd34d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: linear-gradient(160deg, #0f172a 0%, #1e1b4b 55%, #0f172a 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 14px 48px;
+      line-height: 1.5;
+    }
+
+    .wrap {
+      max-width: 660px;
+      margin: 0 auto;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #1e293b 0%, #312e81 100%);
+      color: #ffffff;
+      border-radius: 20px 20px 0 0;
+      padding: 24px 24px 20px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-bottom: none;
+    }
+
+    .hero-tag {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #c7d2fe;
+      margin-bottom: 6px;
+    }
+
+    .hero h1 {
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+
+    .hero p {
+      font-size: 14px;
+      color: #cbd5e1;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: 0 0 20px 20px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+    }
+
+    .demo-banner {
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      color: #92400e;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 18px;
+      display: none;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 540px) {
+      .row-2 { grid-template-columns: 1fr 1fr; }
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 5px;
+    }
+
+    .label-row .label {
+      margin-bottom: 0;
+    }
+
+    .inline-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .inline-check input {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--primary);
+    }
+
+    .label {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+
+    .req { color: var(--red); margin-left: 2px; }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .input, select.input {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 15px;
+      font-family: inherit;
+      color: var(--text);
+      background: #ffffff;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(67, 56, 202, 0.15);
+    }
+
+    .input.is-valid {
+      border-color: var(--emerald);
+      background: #f0fdf4;
+    }
+
+    .input.is-invalid {
+      border-color: var(--red);
+      background: #fef2f2;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: 0.06em;
+    }
+
+    /* Live TC Status Box */
+    .tc-feedback {
+      margin-top: 8px;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      display: none;
+    }
+    .tc-feedback.ok {
+      display: block;
+      background: var(--emerald-bg);
+      border: 1px solid var(--emerald-border);
+      color: #065f46;
+    }
+    .tc-feedback.err {
+      display: block;
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      color: #991b1b;
+    }
+
+    .field-err {
+      margin-top: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--red);
+      display: none;
+    }
+
+    /* Radio & Checkbox groups */
+    .option-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .option-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border-light);
+      border-radius: 10px;
+      background: var(--surface-alt);
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .option-item:hover { border-color: #94a3b8; }
+
+    .option-item input {
+      margin-top: 3px;
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .conditional-box {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 16px;
+      margin: 16px 0;
+      display: none;
+    }
+
+    .conditional-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .kvkk-box {
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .submit-alert {
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .submit-alert.err {
+      display: block;
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      color: #991b1b;
+    }
+
+    .btn-submit {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 20px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+      background: var(--primary);
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.08s ease;
+    }
+    .btn-submit:hover { background: var(--primary-hover); }
+    .btn-submit:active { transform: scale(0.99); }
+    .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* Success Panel */
+    .success-panel {
+      display: none;
+      text-align: center;
+      padding: 16px 8px;
+    }
+    .success-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: var(--emerald-bg);
+      color: var(--emerald);
+      font-size: 32px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    .success-panel h2 {
+      font-size: 22px;
+      font-weight: 800;
+      color: #064e3b;
+      margin-bottom: 8px;
+    }
+    .summary-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      padding: 14px 16px;
+      text-align: left;
+      margin: 16px 0;
+      font-size: 14px;
+    }
+    .summary-card div + div { margin-top: 6px; }
+
+    .qr-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 16px 0 12px;
+    }
+    .qr-box {
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 14px;
+      border: 3px solid #0f172a;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 210px;
+      min-height: 210px;
+    }
+    .token-pill {
+      margin-top: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 5px 12px;
+      border-radius: 8px;
+      color: #0f172a;
+    }
+    .desk-callout {
+      background: linear-gradient(135deg, #fef3c7, #fde68a);
+      border: 2px solid #f59e0b;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin: 12px 0;
+    }
+    .desk-callout-lbl {
+      font-size: 11px;
+      font-weight: 800;
+      color: #92400e;
+      letter-spacing: 0.06em;
+    }
+    .desk-callout-val {
+      font-size: 21px;
+      font-weight: 900;
+      color: #78350f;
+      margin-top: 2px;
+    }
+    .bilet-btn {
+      display: inline-block;
+      margin-top: 10px;
+      background: #0f172a;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 11px 18px;
+      border-radius: 11px;
+    }
+    .screenshot-tip {
+      margin-top: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #065f46;
+      background: var(--emerald-bg);
+      border: 1px solid var(--emerald-border);
+      border-radius: 10px;
+      padding: 9px 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="hero-tag">Ankara Üniversitesi AFİT · TÜİK Genel Merkezi</div>
+      <h1 id="eventTitle">DATUM Büyük Veri ve İş Zekâsı Zirvesi</h1>
+      <p id="eventSubtitle">Katılım Kayıt Formu</p>
+    </header>
+
+    <main class="card">
+      <div id="demoBanner" class="demo-banner">
+        Önizleme Modu: Canlı kayıt için <code>APPS_SCRIPT_WEBAPP_URL</code> alanını doldurun.
+      </div>
+
+      <form id="regForm" novalidate>
+        <div class="row-2">
+          <div class="field">
+            <label class="label" for="adInput">Ad<span class="req">*</span></label>
+            <input id="adInput" class="input" type="text" required autocomplete="given-name" />
+            <div id="adErr" class="field-err">Lütfen adınızı girin.</div>
+          </div>
+
+          <div class="field">
+            <label class="label" for="soyadInput">Soyad<span class="req">*</span></label>
+            <input id="soyadInput" class="input" type="text" required autocomplete="family-name" />
+            <div id="soyadErr" class="field-err">Lütfen soyadınızı girin.</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label id="tcLabel" class="label" for="tcInput">T.C. Kimlik Numarası<span class="req">*</span></label>
+            <label class="inline-check">
+              <input id="foreignIdCheck" type="checkbox" onchange="onForeignIdToggle()" />
+              <span>Yabancı uyruklu (Pasaport No)</span>
+            </label>
+          </div>
+          <input id="tcInput" class="input mono" type="text" inputmode="numeric" maxlength="11" required oninput="handleTcLive(false)" onblur="handleTcLive(true)" />
+          <div id="tcFeedback" class="tc-feedback"></div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label class="label" for="emailInput">E-Posta<span class="req">*</span></label>
+            <input id="emailInput" class="input" type="email" required autocomplete="email" />
+            <div id="emailErr" class="field-err">Lütfen geçerli bir e-posta adresi girin.</div>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label class="label" for="phoneInput">İletişim Numarası<span class="req">*</span></label>
+              <label class="inline-check">
+                <input id="foreignPhoneCheck" type="checkbox" onchange="onForeignPhoneToggle()" />
+                <span>Yurt dışı numara</span>
+              </label>
+            </div>
+            <input id="phoneInput" class="input mono" type="tel" inputmode="numeric" maxlength="11" required autocomplete="tel" oninput="handlePhoneLive(false)" onblur="handlePhoneLive(true)" />
+            <div id="phoneErr" class="field-err">05 ile başlayan 11 haneli telefon numarası girin.</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="label">Katılım Şekli<span class="req">*</span></label>
+          <div class="option-list" id="roleGroup">
+            <label class="option-item"><input type="radio" name="katilimSekli" value="Üniversite Öğrencisi" onchange="onRoleChange()" /> <span>Üniversite Öğrencisi</span></label>
+            <label class="option-item"><input type="radio" name="katilimSekli" value="Lise Öğrencisi" onchange="onRoleChange()" /> <span>Lise Öğrencisi</span></label>
+            <label class="option-item"><input type="radio" name="katilimSekli" value="Akademi Üyesi" onchange="onRoleChange()" /> <span>Akademi Üyesi</span></label>
+            <label class="option-item"><input type="radio" name="katilimSekli" value="Sektör Çalışanı" onchange="onRoleChange()" /> <span>Sektör Çalışanı</span></label>
+            <label class="option-item"><input type="radio" name="katilimSekli" value="Diğer" onchange="onRoleChange()" /> <span>Diğer</span></label>
+          </div>
+          <div id="roleErr" class="field-err">Lütfen katılım şeklinizi seçin.</div>
+        </div>
+
+        <!-- Üniversite Öğrencisi Bölümü -->
+        <div id="uniSection" class="conditional-box">
+          <div class="conditional-title">Üniversite Öğrencileri</div>
+
+          <div class="field">
+            <label class="label" for="uniSelect">Katılım Sağlanan Üniversite<span class="req">*</span></label>
+            <select id="uniSelect" class="input" onchange="toggleOtherInput('uniSelect', 'uniOtherWrap')">
+              <option value="">Seçiniz...</option>
+              <option value="Ankara Üniversitesi">Ankara Üniversitesi</option>
+              <option value="Gazi Üniversitesi">Gazi Üniversitesi</option>
+              <option value="Hacettepe Üniversitesi">Hacettepe Üniversitesi</option>
+              <option value="Orta Doğu Teknik Üniversitesi">Orta Doğu Teknik Üniversitesi</option>
+              <option value="__other__">Diğer (Belirtiniz)</option>
+            </select>
+            <div id="uniOtherWrap" style="display:none; margin-top:8px;">
+              <input id="uniOtherInput" class="input" type="text" placeholder="Üniversite adını yazınız..." />
+            </div>
+            <div id="uniErr" class="field-err">Lütfen üniversitenizi belirtin.</div>
+          </div>
+
+          <div class="field">
+            <label class="label" for="deptSelect">Okuduğunuz Bölüm<span class="req">*</span></label>
+            <select id="deptSelect" class="input" onchange="toggleOtherInput('deptSelect', 'deptOtherWrap')">
+              <option value="">Seçiniz...</option>
+              <option value="İstatistik">İstatistik</option>
+              <option value="Bilgisayar Bilimleri">Bilgisayar Bilimleri</option>
+              <option value="Matematik">Matematik</option>
+              <option value="Bilgisayar Mühendisliği">Bilgisayar Mühendisliği</option>
+              <option value="Aktüerya Bilimleri">Aktüerya Bilimleri</option>
+              <option value="__other__">Diğer (Belirtiniz)</option>
+            </select>
+            <div id="deptOtherWrap" style="display:none; margin-top:8px;">
+              <input id="deptOtherInput" class="input" type="text" placeholder="Bölüm adını yazınız..." />
+            </div>
+            <div id="deptErr" class="field-err">Lütfen bölümünüzü belirtin.</div>
+          </div>
+
+          <div class="field" style="margin-bottom:0;">
+            <label class="label" for="classSelect">Sınıfınız<span class="req">*</span></label>
+            <select id="classSelect" class="input">
+              <option value="">Seçiniz...</option>
+              <option value="Hazırlık">Hazırlık</option>
+              <option value="1. Sınıf">1. Sınıf</option>
+              <option value="2. Sınıf">2. Sınıf</option>
+              <option value="3. Sınıf">3. Sınıf</option>
+              <option value="4. Sınıf">4. Sınıf</option>
+              <option value="5. Sınıf">5. Sınıf</option>
+              <option value="6. Sınıf">6. Sınıf</option>
+              <option value="Yüksek Lisans">Yüksek Lisans</option>
+              <option value="Doktora">Doktora</option>
+            </select>
+            <div id="classErr" class="field-err">Lütfen sınıfınızı seçin.</div>
+          </div>
+        </div>
+
+        <!-- Akademi / Sektör / Lise Kurum Alanı -->
+        <div id="orgSection" class="conditional-box">
+          <div class="field" style="margin-bottom:0;">
+            <label class="label" for="kurumInput">Kurum / Şirket / Okul Adı <span id="kurumReqStar" class="req">*</span></label>
+            <input id="kurumInput" class="input" type="text" />
+            <div id="kurumErr" class="field-err">Lütfen kurum adını girin.</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="label">Katılım Sağlayacağınız Günler<span class="req">*</span></label>
+          <div id="daysContainer" class="option-list"></div>
+          <div id="daysErr" class="field-err">Lütfen en az bir gün seçin.</div>
+        </div>
+
+        <div class="kvkk-box">
+          <label class="option-item" style="border:none; padding:4px 0; background:transparent;">
+            <input id="kvkkCheck" type="checkbox" required />
+            <span style="font-size:13px;">
+              <strong>6698 sayılı KVKK Bilgilendirmesi<span class="req">*</span>:</strong> Ad, soyad, T.C. Kimlik Numarası ve iletişim bilgilerimin yalnızca etkinlik kaydı, kişiye özel QR giriş kartı iletimi ve <strong>TÜİK Genel Merkezi güvenlik giriş listesi</strong> kapsamında işlenmesini ve TÜİK ile paylaşılmasını onaylıyorum.
+            </span>
+          </label>
+          <div id="kvkkErr" class="field-err">Devam etmek için bu onayı işaretlemelisiniz.</div>
+
+          <label class="option-item" style="border:none; padding:8px 0 0; background:transparent;">
+            <input id="fotoCheck" type="checkbox" required />
+            <span style="font-size:13px;">
+              <strong>Fotoğraf &amp; Video İzni<span class="req">*</span>:</strong> Etkinlik sırasında çekilecek fotoğraf ve videoların topluluğumuzun sosyal medya hesaplarında, web sitesinde ve tanıtım materyallerinde kullanılmasını onaylıyorum.
+            </span>
+          </label>
+          <div id="fotoErr" class="field-err">Devam etmek için bu onayı işaretlemelisiniz.</div>
+        </div>
+
+        <div id="submitAlert" class="submit-alert err"></div>
+
+        <button id="submitBtn" type="submit" class="btn-submit">Kaydı Tamamla</button>
+      </form>
+
+      <section id="successPanel" class="success-panel">
+        <div class="success-icon">✓</div>
+        <h2>Kaydınız Başarıyla Alındı!</h2>
+        <p style="font-size:14px; color:#475569;">
+          Aşağıdaki kişiye özel QR kodunuz <strong>1. ve 2. gün</strong> girişlerinde geçerlidir.
+        </p>
+
+        <div class="qr-wrap">
+          <div id="successQrBox" class="qr-box"></div>
+          <div id="successTokenPill" class="token-pill">DTM26-0000-0000</div>
+        </div>
+
+        <div class="desk-callout">
+          <div class="desk-callout-lbl">YAKA KARTI TESLİM NOKTANIZ</div>
+          <div id="successDeskCallout" class="desk-callout-val">MASA 1 · #0001</div>
+        </div>
+
+        <div id="successSummary" class="summary-card"></div>
+
+        <p id="successEmailNote" style="font-size:13px; color:#065f46; font-weight:600;"></p>
+        <a id="successBiletLink" class="bilet-btn" target="_blank" rel="noopener">Dijital Giriş Kartını Aç / Yazdır</a>
+        <div class="screenshot-tip">
+          Kapıda internet beklemeden hızlı okutmak için bu ekranın ekran görüntüsünü (screenshot) alın.
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // KURULUM: google-forms-tc-kontrol.gs dosyasını "Web Uygulaması" olarak dağıttıktan sonra
+      // aldığınız https://script.google.com/macros/s/.../exec adresini aşağıya yapıştırın:
+      var KAYIT_CONFIG = {
+        APPS_SCRIPT_WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbxV3vAfnDZJCQTjHtLMx2ASYLVP-HFCYUyBp991QaxW83p4LayZQJK_-zI9VP6WnKMg/exec',
+        EVENT_TITLE: 'DATUM Büyük Veri ve İş Zekâsı Zirvesi',
+        EVENT_SUBTITLE: 'Katılım Kayıt Formu',
+        EVENT_DAYS: ['3 Nisan 2027 Cumartesi', '4 Nisan 2027 Pazar']
+      };
+
+      /* ---------- Resmi T.C. Kimlik Doğrulama Kuralları ---------- */
+      function validateTCDetailed(raw) {
+        var tc = String(raw === null || raw === undefined ? '' : raw).trim();
+        if (!tc) {
+          return { valid: false, code: 'EMPTY', reason: 'T.C. Kimlik No boş bırakılamaz.', isForeign: false, cleanTc: '' };
+        }
+        if (/[^0-9]/.test(tc)) {
+          return { valid: false, code: 'NON_DIGIT', reason: 'Yalnızca rakam içermelidir (harf, boşluk veya noktalama olamaz).', isForeign: false, cleanTc: tc };
+        }
+        if (tc.length !== 11) {
+          return { valid: false, code: 'LENGTH', reason: 'Tam 11 haneli olmalıdır (girilen: ' + tc.length + ' hane).', isForeign: false, cleanTc: tc };
+        }
+        if (tc.charAt(0) === '0') {
+          return { valid: false, code: 'LEADING_ZERO', reason: 'İlk hane 0 ile başlayamaz.', isForeign: false, cleanTc: tc };
+        }
+
+        var d = [];
+        for (var i = 0; i < 11; i++) d.push(parseInt(tc.charAt(i), 10));
+
+        if (d[10] % 2 !== 0) {
+          return { valid: false, code: 'ODD_LAST_DIGIT', reason: '11. (son) hane mutlaka çift sayı (0, 2, 4, 6, 8) olmalıdır.', isForeign: false, cleanTc: tc };
+        }
+        if (/^([0-9])\1{9}[0-9]$/.test(tc) || tc === '12345678950') {
+          return { valid: false, code: 'FAKE_PATTERN', reason: 'Geçersiz / sahte tekrarlı veya sıralı kimlik numarası.', isForeign: false, cleanTc: tc };
+        }
+
+        var oddSum = d[0] + d[2] + d[4] + d[6] + d[8];
+        var evenSum = d[1] + d[3] + d[5] + d[7];
+        var d10 = ((7 * oddSum - evenSum) % 10 + 10) % 10;
+        if (d10 !== d[9]) {
+          return { valid: false, code: 'CHECKSUM_10', reason: '10. hane algoritma doğrulamasından geçmedi.', isForeign: false, cleanTc: tc };
+        }
+
+        var sum10 = 0;
+        for (var j = 0; j < 10; j++) sum10 += d[j];
+        if ((sum10 % 10) !== d[10] || ((8 * oddSum) % 10) !== d[10]) {
+          return { valid: false, code: 'CHECKSUM_11', reason: '11. hane algoritma doğrulamasından geçmedi.', isForeign: false, cleanTc: tc };
+        }
+
+        var isForeign = tc.indexOf('99') === 0 || tc.indexOf('98') === 0;
+        return {
+          valid: true,
+          code: 'OK',
+          reason: isForeign ? 'Geçerli (Yabancı Kimlik No)' : 'Geçerli T.C. Kimlik Numarası',
+          isForeign: isForeign,
+          cleanTc: tc
+        };
+      }
+
+      window.onForeignIdToggle = function () {
+        var isForeign = document.getElementById('foreignIdCheck').checked;
+        var lbl = document.getElementById('tcLabel');
+        var inp = document.getElementById('tcInput');
+        var fb = document.getElementById('tcFeedback');
+
+        inp.value = '';
+        inp.className = 'input mono';
+        fb.className = 'tc-feedback';
+        fb.textContent = '';
+
+        if (isForeign) {
+          lbl.innerHTML = 'Pasaport Numarası<span class="req">*</span>';
+          inp.setAttribute('inputmode', 'text');
+          inp.setAttribute('maxlength', '20');
+        } else {
+          lbl.innerHTML = 'T.C. Kimlik Numarası<span class="req">*</span>';
+          inp.setAttribute('inputmode', 'numeric');
+          inp.setAttribute('maxlength', '11');
+        }
+      };
+
+      window.handleTcLive = function (forceShow) {
+        var isForeign = document.getElementById('foreignIdCheck').checked;
+        var inp = document.getElementById('tcInput');
+        var fb = document.getElementById('tcFeedback');
+
+        if (isForeign) {
+          var cleaned = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+          if (inp.value !== cleaned) inp.value = cleaned;
+
+          if (!cleaned) {
+            inp.className = 'input mono';
+            fb.className = 'tc-feedback';
+            fb.textContent = '';
+            if (forceShow) {
+              inp.classList.add('is-invalid');
+              fb.className = 'tc-feedback err';
+              fb.textContent = 'Geçersiz pasaport numarası.';
+            }
+            return false;
+          }
+
+          var passOk = /^[A-Z0-9]{5,20}$/.test(cleaned) && /[0-9]/.test(cleaned);
+          if (passOk) {
+            inp.className = 'input mono';
+            fb.className = 'tc-feedback';
+            fb.textContent = '';
+            return true;
+          }
+          if (forceShow) {
+            inp.className = 'input mono is-invalid';
+            fb.className = 'tc-feedback err';
+            fb.textContent = 'Geçersiz pasaport numarası.';
+          } else {
+            inp.className = 'input mono';
+            fb.className = 'tc-feedback';
+            fb.textContent = '';
+          }
+          return false;
+        }
+
+        var val = inp.value.trim();
+
+        if (!val) {
+          inp.className = 'input mono';
+          fb.className = 'tc-feedback';
+          fb.textContent = '';
+          if (forceShow) {
+            inp.classList.add('is-invalid');
+            fb.className = 'tc-feedback err';
+            fb.textContent = 'Geçersiz T.C. Kimlik Numarası.';
+          }
+          return false;
+        }
+
+        var digitsOnly = /^[0-9]+$/.test(val);
+        var res = validateTCDetailed(val);
+
+        if (res.valid) {
+          inp.className = 'input mono';
+          fb.className = 'tc-feedback';
+          fb.textContent = '';
+          return true;
+        }
+
+        if (!digitsOnly || val.charAt(0) === '0' || val.length >= 11 || forceShow) {
+          inp.className = 'input mono is-invalid';
+          fb.className = 'tc-feedback err';
+          fb.textContent = 'Geçersiz T.C. Kimlik Numarası.';
+        } else {
+          inp.className = 'input mono';
+          fb.className = 'tc-feedback';
+          fb.textContent = '';
+        }
+        return false;
+      };
+
+      /* ---------- Koşullu Alanlar ---------- */
+      window.onRoleChange = function () {
+        var selected = document.querySelector('input[name="katilimSekli"]:checked');
+        var role = selected ? selected.value : '';
+        var uniBox = document.getElementById('uniSection');
+        var orgBox = document.getElementById('orgSection');
+        var star = document.getElementById('kurumReqStar');
+
+        if (role === 'Üniversite Öğrencisi') {
+          uniBox.style.display = 'block';
+          orgBox.style.display = 'none';
+        } else if (role) {
+          uniBox.style.display = 'none';
+          orgBox.style.display = 'block';
+          var req = (role === 'Akademi Üyesi' || role === 'Sektör Çalışanı');
+          star.style.display = req ? 'inline' : 'none';
+        } else {
+          uniBox.style.display = 'none';
+          orgBox.style.display = 'none';
+        }
+      };
+
+      window.toggleOtherInput = function (selectId, wrapId) {
+        var sel = document.getElementById(selectId);
+        document.getElementById(wrapId).style.display = (sel.value === '__other__') ? 'block' : 'none';
+      };
+
+      function showErr(id, visible) {
+        document.getElementById(id).style.display = visible ? 'block' : 'none';
+      }
+
+      window.onForeignPhoneToggle = function () {
+        var isForeign = document.getElementById('foreignPhoneCheck').checked;
+        var inp = document.getElementById('phoneInput');
+        var err = document.getElementById('phoneErr');
+
+        inp.value = '';
+        inp.className = 'input mono';
+        showErr('phoneErr', false);
+
+        if (isForeign) {
+          inp.setAttribute('inputmode', 'tel');
+          inp.setAttribute('maxlength', '16');
+          err.textContent = 'Ülke kodu ile geçerli bir numara girin (+...).';
+        } else {
+          inp.setAttribute('inputmode', 'numeric');
+          inp.setAttribute('maxlength', '11');
+          err.textContent = '05 ile başlayan 11 haneli telefon numarası girin.';
+        }
+      };
+
+      window.handlePhoneLive = function (forceShow) {
+        var isForeign = document.getElementById('foreignPhoneCheck').checked;
+        var inp = document.getElementById('phoneInput');
+
+        if (isForeign) {
+          var digits = inp.value.replace(/\D/g, '').slice(0, 15);
+          var cleanedIntl = digits ? ('+' + digits) : (inp.value.trim() === '+' ? '+' : '');
+          if (inp.value !== cleanedIntl) inp.value = cleanedIntl;
+
+          var okIntl = /^\+[1-9][0-9]{7,14}$/.test(cleanedIntl);
+          if (okIntl) {
+            inp.className = 'input mono';
+            showErr('phoneErr', false);
+            return true;
+          }
+          if (forceShow || (digits.length >= 1 && digits.charAt(0) === '0')) {
+            inp.className = 'input mono is-invalid';
+            showErr('phoneErr', true);
+          } else {
+            inp.className = 'input mono';
+            showErr('phoneErr', false);
+          }
+          return false;
+        }
+
+        var cleaned = inp.value.replace(/\D/g, '').slice(0, 11);
+        if (inp.value !== cleaned) inp.value = cleaned;
+
+        var ok = /^05[0-9]{9}$/.test(cleaned);
+        var badPrefix = (cleaned.length >= 1 && cleaned.charAt(0) !== '0') || (cleaned.length >= 2 && cleaned.slice(0, 2) !== '05');
+        var showInvalid = !ok && (badPrefix || cleaned.length >= 11 || forceShow);
+
+        if (ok) {
+          inp.className = 'input mono';
+          showErr('phoneErr', false);
+          return true;
+        }
+        if (showInvalid && (cleaned.length > 0 || forceShow)) {
+          inp.className = 'input mono is-invalid';
+          showErr('phoneErr', true);
+        } else {
+          inp.className = 'input mono';
+          showErr('phoneErr', false);
+        }
+        return false;
+      };
+
+      function maskTcDisplay(tc) {
+        var s = String(tc || '');
+        if (s.length <= 4) return '****';
+        return s.slice(0, 2) + '*'.repeat(s.length - 4) + s.slice(-2);
+      }
+
+      function encodeBase64UrlUtf8(str) {
+        var bytes = new TextEncoder().encode(str);
+        var binary = '';
+        for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      function buildLocalBiletUrl(payloadObj) {
+        var href = window.location.href.split('#')[0].split('?')[0];
+        var base = href.slice(0, href.lastIndexOf('/') + 1) + 'bilet.html';
+        return base + '?d=' + encodeBase64UrlUtf8(JSON.stringify(payloadObj));
+      }
+
+      function escapeHtml(str) {
+        return String(str === null || str === undefined ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      /* ---------- Gönderim ---------- */
+      document.getElementById('regForm').addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        var submitAlert = document.getElementById('submitAlert');
+        submitAlert.style.display = 'none';
+
+        var ad = document.getElementById('adInput').value.trim();
+        var soyad = document.getElementById('soyadInput').value.trim();
+        var isForeignId = document.getElementById('foreignIdCheck').checked;
+        var isForeignPhone = document.getElementById('foreignPhoneCheck').checked;
+        var tcOk = window.handleTcLive(true);
+        var tcClean = document.getElementById('tcInput').value.trim();
+        var email = document.getElementById('emailInput').value.trim();
+        var emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        var phoneOk = window.handlePhoneLive(true);
+        var phoneNorm = document.getElementById('phoneInput').value.trim();
+
+        var roleEl = document.querySelector('input[name="katilimSekli"]:checked');
+        var role = roleEl ? roleEl.value : '';
+
+        var gunler = Array.from(document.querySelectorAll('input[name="gunler"]:checked')).map(function (c) { return c.value; });
+        var kvkkOnay = document.getElementById('kvkkCheck').checked;
+        var fotoOnay = document.getElementById('fotoCheck').checked;
+
+        showErr('adErr', !ad);
+        showErr('soyadErr', !soyad);
+        showErr('emailErr', !emailOk);
+        showErr('roleErr', !role);
+        showErr('daysErr', gunler.length === 0);
+        showErr('kvkkErr', !kvkkOnay);
+        showErr('fotoErr', !fotoOnay);
+
+        var universite = '';
+        var bolum = '';
+        var sinif = '';
+        var kurum = '';
+        var extraOk = true;
+
+        if (role === 'Üniversite Öğrencisi') {
+          var uSel = document.getElementById('uniSelect').value;
+          universite = (uSel === '__other__') ? document.getElementById('uniOtherInput').value.trim() : uSel;
+          var dSel = document.getElementById('deptSelect').value;
+          bolum = (dSel === '__other__') ? document.getElementById('deptOtherInput').value.trim() : dSel;
+          sinif = document.getElementById('classSelect').value;
+
+          showErr('uniErr', !universite);
+          showErr('deptErr', !bolum);
+          showErr('classErr', !sinif);
+          if (!universite || !bolum || !sinif) extraOk = false;
+        } else if (role) {
+          kurum = document.getElementById('kurumInput').value.trim();
+          var kurumReq = (role === 'Akademi Üyesi' || role === 'Sektör Çalışanı') && !kurum;
+          showErr('kurumErr', kurumReq);
+          if (kurumReq) extraOk = false;
+        }
+
+        if (!ad || !soyad || !tcOk || !emailOk || !phoneOk || !role || gunler.length === 0 || !kvkkOnay || !fotoOnay || !extraOk) {
+          if (!tcOk) document.getElementById('tcInput').focus();
+          submitAlert.textContent = 'Lütfen kırmızı ile işaretlenen alanları düzeltiniz.';
+          submitAlert.style.display = 'block';
+          return;
+        }
+
+        var payload = {
+          ad: ad,
+          soyad: soyad,
+          tc: tcClean,
+          isForeignId: isForeignId,
+          email: email,
+          phone: phoneNorm,
+          isForeignPhone: isForeignPhone,
+          katilimSekli: role,
+          gunler: gunler,
+          kvkkOnay: kvkkOnay,
+          fotoOnay: fotoOnay,
+          universite: universite,
+          kurum: kurum,
+          bolum: bolum,
+          sinif: sinif
+        };
+
+        var btn = document.getElementById('submitBtn');
+        btn.disabled = true;
+        btn.textContent = 'Kaydediliyor...';
+
+        try {
+          var serverData = null;
+          if (KAYIT_CONFIG.APPS_SCRIPT_WEBAPP_URL) {
+            var res = await fetch(KAYIT_CONFIG.APPS_SCRIPT_WEBAPP_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify(payload)
+            });
+            serverData = await res.json();
+            if (!serverData.ok) {
+              throw new Error(serverData.message || 'Kayıt sırasında hata oluştu.');
+            }
+          }
+
+          var token = (serverData && serverData.token) ? serverData.token : ('DTM26-TEST-' + String(Math.floor(1000 + Math.random() * 9000)));
+          var desk = (serverData && serverData.desk) ? serverData.desk : 'Masa 1';
+          var cardNo = (serverData && serverData.cardNo) ? serverData.cardNo : 1;
+          var cardLabel = (serverData && serverData.cardLabel) ? serverData.cardLabel : ('#' + String(cardNo).padStart(4, '0'));
+          var maskedDisplay = (serverData && serverData.maskedId) ? serverData.maskedId : maskTcDisplay(tcClean);
+          var biletHref = (serverData && serverData.biletUrl) ? serverData.biletUrl : buildLocalBiletUrl({
+            t: token,
+            n: ad + ' ' + soyad,
+            m: maskedDisplay,
+            r: 'Katılımcı',
+            d: desk,
+            c: cardNo,
+            o: universite || kurum || ''
+          });
+
+          document.getElementById('regForm').style.display = 'none';
+          document.getElementById('demoBanner').style.display = 'none';
+          document.getElementById('successTokenPill').textContent = token;
+          document.getElementById('successDeskCallout').textContent = desk.toLocaleUpperCase('tr-TR') + ' · KART ' + cardLabel;
+          document.getElementById('successBiletLink').href = biletHref;
+
+          var qrBox = document.getElementById('successQrBox');
+          qrBox.innerHTML = '';
+          if (typeof QRCode !== 'undefined') {
+            new QRCode(qrBox, {
+              text: token,
+              width: 186,
+              height: 186,
+              colorDark: '#0f172a',
+              colorLight: '#ffffff',
+              correctLevel: QRCode.CorrectLevel.M
+            });
+          } else {
+            qrBox.innerHTML = '<div style="font-size:13px;font-weight:700;padding:12px;">Kod: ' + escapeHtml(token) + '</div>';
+          }
+
+          document.getElementById('successSummary').innerHTML =
+            '<div><strong>Ad Soyad:</strong> ' + escapeHtml(ad + ' ' + soyad) + '</div>' +
+            '<div><strong>' + (isForeignId ? 'Pasaport Numarası' : 'T.C. Kimlik Numarası') + ':</strong> <span class="mono">' + escapeHtml(maskedDisplay) + '</span></div>' +
+            '<div><strong>E-Posta:</strong> ' + escapeHtml(email) + '</div>' +
+            '<div><strong>Katılım Şekli:</strong> ' + escapeHtml(role) + '</div>' +
+            '<div><strong>Günler:</strong> ' + escapeHtml(gunler.join(', ')) + '</div>';
+
+          var emailNoteEl = document.getElementById('successEmailNote');
+          if (serverData && serverData.emailSent) {
+            emailNoteEl.textContent = '✓ Kişiye özel QR giriş kartınız ' + email + ' adresine de gönderildi.';
+          } else if (serverData) {
+            emailNoteEl.textContent = 'Günlük mail kotası nedeniyle e-posta sıraya alındı; yukarıdaki QR kodunu hemen ekran görüntüsü alarak kullanabilirsiniz.';
+          } else {
+            emailNoteEl.textContent = 'Önizleme modunda örnek QR oluşturuldu.';
+          }
+
+          document.getElementById('successPanel').style.display = 'block';
+        } catch (err) {
+          submitAlert.textContent = err.message || 'Bağlantı hatası! Lütfen internetinizi kontrol edip tekrar deneyin.';
+          submitAlert.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = 'Kaydı Tamamla';
+        }
+      });
+
+      /* ---------- Init ---------- */
+      document.getElementById('eventTitle').textContent = KAYIT_CONFIG.EVENT_TITLE;
+      document.getElementById('eventSubtitle').textContent = KAYIT_CONFIG.EVENT_SUBTITLE;
+      if (!KAYIT_CONFIG.APPS_SCRIPT_WEBAPP_URL) {
+        document.getElementById('demoBanner').style.display = 'block';
+      }
+
+      var daysWrap = document.getElementById('daysContainer');
+      daysWrap.innerHTML = KAYIT_CONFIG.EVENT_DAYS.map(function (d) {
+        return '<label class="option-item"><input type="checkbox" name="gunler" value="' + escapeHtml(d) + '" /> <span>' + escapeHtml(d) + '</span></label>';
+      }).join('');
+    })();
+  </script>
+</body>
+</html>

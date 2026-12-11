@@ -1,0 +1,3335 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>DATUM — Giriş, Güvenlik ve Yaka Kartı Sistemi</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #4338ca;
+      --primary-hover: #3730a3;
+      --primary-soft: #eef2ff;
+      --amber: #d97706;
+      --amber-bright: #f59e0b;
+      --amber-bg: #fef3c7;
+      --amber-text: #78350f;
+      --emerald: #059669;
+      --emerald-bright: #10b981;
+      --emerald-bg: #d1fae5;
+      --emerald-text: #064e3b;
+      --red: #dc2626;
+      --red-bright: #ef4444;
+      --red-bg: #fee2e2;
+      --red-text: #7f1d1d;
+      --vip: #7c3aed;
+      --vip-bg: #f3e8ff;
+      --radius: 14px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+      padding-bottom: 48px;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    /* Header */
+    .topbar {
+      background: #0f172a;
+      color: #ffffff;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    }
+
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 10px 14px 0;
+    }
+
+    .topbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4f46e5, #0ea5e9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 16px;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 15px;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .controls-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .day-toggle {
+      display: inline-flex;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 3px;
+    }
+
+    .day-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .day-btn.active {
+      background: #4f46e5;
+      color: #ffffff;
+    }
+
+    .pill-btn {
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-btn:hover { background: #334155; }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+      display: inline-block;
+    }
+
+    .sync-dot.live { background: #10b981; box-shadow: 0 0 8px #10b981; }
+    .sync-dot.warn { background: #f59e0b; }
+    .sync-dot.err { background: #ef4444; }
+
+    .nav-tabs {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+
+    .nav-tab {
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 14px;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-tab.active {
+      color: #ffffff;
+      border-bottom-color: #6366f1;
+    }
+
+    .nav-tab[data-tab="gate"].active { border-bottom-color: var(--amber-bright); color: #fde68a; }
+    .nav-tab[data-tab="building"].active { border-bottom-color: var(--emerald-bright); color: #a7f3d0; }
+
+    /* Main Container */
+    .container {
+      max-width: 1200px;
+      margin: 16px auto 0;
+      padding: 0 14px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 880px) {
+      .grid-2 { grid-template-columns: 1.05fr 0.95fr; align-items: start; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Strip Counters */
+    .stat-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stat-mini {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .stat-mini-val {
+      font-size: 22px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+
+    .stat-mini-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .c-amber { color: var(--amber); }
+    .c-emerald { color: var(--emerald); }
+    .c-red { color: var(--red); }
+    .c-primary { color: var(--primary); }
+
+    /* Buttons & Inputs */
+    .btn {
+      border: none;
+      border-radius: 11px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 8px; }
+    .btn-lg { padding: 14px 18px; font-size: 16px; width: 100%; }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-amber { background: #f59e0b; color: #451a03; }
+    .btn-amber:hover { background: #d97706; color: #fff; }
+    .btn-emerald { background: #10b981; color: #022c22; }
+    .btn-emerald:hover { background: #059669; color: #fff; }
+    .btn-red { background: #ef4444; color: #fff; }
+    .btn-red:hover { background: #dc2626; }
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { background: var(--surface-alt); }
+
+    .input, select.input, textarea.input {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+    .input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14); }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .form-row { margin-bottom: 12px; }
+
+    /* Scanner Box */
+    .scanner-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .qr-viewport {
+      width: 100%;
+      min-height: 240px;
+      background: #0f172a;
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #cbd5e1;
+      text-align: center;
+      padding: 12px;
+    }
+
+    .qr-placeholder {
+      font-size: 13px;
+      line-height: 1.5;
+      max-width: 280px;
+    }
+
+    /* Manual Search Dropdown */
+    .search-wrap {
+      position: relative;
+      margin-top: 12px;
+    }
+
+    .search-results {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
+      max-height: 280px;
+      overflow-y: auto;
+      z-index: 30;
+      display: none;
+    }
+
+    .search-item {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-light);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .search-item:last-child { border-bottom: none; }
+    .search-item:hover { background: var(--surface-alt); }
+
+    /* Verification Result Card */
+    .result-box {
+      border-radius: 16px;
+      padding: 18px;
+      border: 3px solid var(--border);
+      background: #fff;
+    }
+    .result-box.state-yellow { background: #fffbeb; border-color: #f59e0b; }
+    .result-box.state-green { background: #ecfdf5; border-color: #10b981; }
+    .result-box.state-red { background: #fef2f2; border-color: #ef4444; }
+    .result-box.state-warn { background: #fff7ed; border-color: #f97316; }
+
+    .result-status-tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .tag-pending { background: #e2e8f0; color: #334155; }
+    .tag-yellow { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+    .tag-green { background: #d1fae5; color: #065f46; border: 1px solid #10b981; }
+    .tag-red { background: #fee2e2; color: #991b1b; border: 1px solid #ef4444; }
+    .tag-vip { background: var(--vip-bg); color: var(--vip); border: 1px solid #d8b4fe; }
+
+    .verify-name {
+      font-size: 26px;
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1.15;
+      margin-bottom: 6px;
+    }
+
+    .verify-tc-box {
+      background: rgba(255, 255, 255, 0.85);
+      border: 2px dashed #94a3b8;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin: 12px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .verify-tc-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #0f172a;
+    }
+
+    .badge-callout {
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      margin: 12px 0;
+      border: 2px solid;
+    }
+    .badge-callout.deliver {
+      background: linear-gradient(135deg, #fef3c7, #fde68a);
+      border-color: #d97706;
+      color: #78350f;
+    }
+    .badge-callout.already {
+      background: #d1fae5;
+      border-color: #059669;
+      color: #064e3b;
+    }
+    .badge-callout-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 3px;
+    }
+    .badge-callout-main {
+      font-size: 24px;
+      font-weight: 900;
+    }
+
+    .result-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    /* Recent list */
+    .recent-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .recent-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      font-size: 13px;
+    }
+
+    /* Dashboard KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (min-width: 760px) {
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-val {
+      font-size: 28px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Progress bars */
+    .desk-bars {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+
+    .desk-bar-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .progress-track {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--emerald-bright);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-light);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-light);
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr.row-alert { background: #fef2f2; }
+
+    .pulse-badge {
+      display: inline-block;
+      background: #ef4444;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: #0f172a;
+      color: #fff;
+      border-color: #0f172a;
+    }
+
+    .toggle-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .alert-banner {
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      border: 1px solid;
+    }
+    .alert-info { background: #eef2ff; border-color: #c7d2fe; color: #312e81; }
+    .alert-warn { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+    .alert-ok { background: #d1fae5; border-color: #6ee7b7; color: #065f46; }
+    .alert-err { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: #fff;
+      border-radius: 18px;
+      width: 100%;
+      max-width: 440px;
+      padding: 22px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      left: 16px;
+      max-width: 420px;
+      margin: 0 auto;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.28);
+      text-align: center;
+    }
+    .toast.ok { background: #065f46; }
+    .toast.warn { background: #92400e; }
+    .toast.err { background: #991b1b; }
+
+    details.accordion {
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 10px 14px;
+      background: var(--surface-alt);
+      margin-top: 12px;
+    }
+    details.accordion summary {
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    details.accordion ol {
+      margin-top: 10px;
+      padding-left: 18px;
+      font-size: 13px;
+      color: #334155;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; }
+    .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .flex-gap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-row">
+        <div class="brand">
+          <div class="brand-logo">D</div>
+          <div>
+            <div class="brand-title">DATUM Giriş &amp; Güvenlik</div>
+            <div class="brand-sub">Sarı (Dış Kapı) → Yeşil (Bina &amp; Kart)</div>
+          </div>
+        </div>
+
+        <div class="controls-cluster">
+          <div class="day-toggle" role="group" aria-label="Etkinlik Günü">
+            <button type="button" class="day-btn active" data-day="day1" onclick="setActiveDay('day1')">1. Gün</button>
+            <button type="button" class="day-btn" data-day="day2" onclick="setActiveDay('day2')">2. Gün</button>
+          </div>
+
+          <button type="button" id="soundToggleBtn" class="pill-btn" onclick="toggleSound()" title="Ses Bildirimleri">
+            Ses: Açık
+          </button>
+
+          <button type="button" id="syncBadgeBtn" class="pill-btn" onclick="switchTab('settings')">
+            <span id="syncDot" class="sync-dot"></span>
+            <span id="syncLabel">Yerel Mod</span>
+          </button>
+
+          <button type="button" id="staffBtn" class="pill-btn" onclick="openStaffModal(true)">
+            Görevli: <strong id="staffNameLabel">—</strong>
+          </button>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Ana Bölümler">
+        <button type="button" class="nav-tab active" data-tab="gate" onclick="switchTab('gate')">1. Dış Kapı (Sarı)</button>
+        <button type="button" class="nav-tab" data-tab="building" onclick="switchTab('building')">2. Bina Girişi (Yeşil)</button>
+        <button type="button" class="nav-tab" data-tab="dashboard" onclick="switchTab('dashboard')">Koordinatör Paneli</button>
+        <button type="button" class="nav-tab" data-tab="settings" onclick="switchTab('settings')">Kayıt &amp; Ayarlar</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: DIŞ KAPI (SARI) -->
+    <section id="tab-gate" class="tab-panel active">
+      <div class="stat-strip">
+        <div class="stat-mini">
+          <div id="gateStatYellow" class="stat-mini-val c-amber">0</div>
+          <div class="stat-mini-lbl">Kampüste (Sarı)</div>
+        </div>
+        <div class="stat-mini">
+          <div id="gateStatGreen" class="stat-mini-val c-emerald">0</div>
+          <div class="stat-mini-lbl">Binada (Yeşil)</div>
+        </div>
+        <div class="stat-mini">
+          <div id="gateStatPending" class="stat-mini-val">0</div>
+          <div class="stat-mini-lbl">Henüz Gelmedi</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">
+            <span>Dış Kapı QR Okuyucu</span>
+            <span class="small muted" id="gateDayTag">Aktif: 1. Gün</span>
+          </div>
+
+          <div class="scanner-toolbar">
+            <button type="button" id="gateStartCamBtn" class="btn btn-amber" onclick="toggleScanner('gate')">
+              Kamerayı Başlat
+            </button>
+            <select id="gateCamSelect" class="input" style="width:auto; flex:1; min-width:140px; display:none;" onchange="restartScannerIfRunning('gate')"></select>
+          </div>
+
+          <div id="gateReader" class="qr-viewport">
+            <div class="qr-placeholder">
+              QR okutmak için <strong>Kamerayı Başlat</strong> butonuna dokunun veya aşağıdan ad/kart no ile arayın.
+            </div>
+          </div>
+
+          <div class="search-wrap">
+            <label class="field-label" for="gateSearchInput">Manuel Arama (Ad Soyad, Kart #, TC Son 4 veya Token)</label>
+            <input id="gateSearchInput" class="input" type="search" autocomplete="off" placeholder="Örn: Ayşe, #247, 4820..." oninput="handleSearchInput('gate')" />
+            <div id="gateSearchResults" class="search-results"></div>
+          </div>
+        </div>
+
+        <div>
+          <div id="gateResultCard" class="card">
+            <div class="card-title">Kimlik Doğrulama &amp; Sarı Onay</div>
+            <div class="muted small">
+              Katılımcının QR kodunu okuttuğunuzda <strong>Ad Soyad</strong> ve <strong>Maskeli TC</strong> burada büyük puntolarla görünür. Fiziki kimlikle 1 saniyede karşılaştırıp onaylayın.
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Son Dış Kapı İşlemleri</div>
+            <div id="gateRecentList" class="recent-list">
+              <div class="small muted">Henüz işlem yapılmadı.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BİNA GİRİŞİ (YEŞİL) -->
+    <section id="tab-building" class="tab-panel">
+      <div class="stat-strip">
+        <div class="stat-mini">
+          <div id="bldStatYellow" class="stat-mini-val c-amber">0</div>
+          <div class="stat-mini-lbl">Yolda / Sarı</div>
+        </div>
+        <div class="stat-mini">
+          <div id="bldStatGreen" class="stat-mini-val c-emerald">0</div>
+          <div class="stat-mini-lbl">Binada (Yeşil)</div>
+        </div>
+        <div class="stat-mini">
+          <div id="bldStatBadge" class="stat-mini-val c-primary">0</div>
+          <div class="stat-mini-lbl">Kart Teslim</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">
+            <span>Bina Girişi QR Okuyucu</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="autoGreenToggle" onchange="saveLocalSettings()" />
+              <span>Hızlı Otomatik Yeşil Onay</span>
+            </label>
+          </div>
+
+          <div class="scanner-toolbar">
+            <button type="button" id="buildingStartCamBtn" class="btn btn-emerald" onclick="toggleScanner('building')">
+              Kamerayı Başlat
+            </button>
+            <select id="buildingCamSelect" class="input" style="width:auto; flex:1; min-width:140px; display:none;" onchange="restartScannerIfRunning('building')"></select>
+          </div>
+
+          <div id="buildingReader" class="qr-viewport">
+            <div class="qr-placeholder">
+              QR okutunca hangi <strong>Masa</strong> ve <strong>Kart Numarası</strong> olduğu büyük ekranda çıkar.
+            </div>
+          </div>
+
+          <div class="search-wrap">
+            <label class="field-label" for="buildingSearchInput">Manuel Arama (Ad Soyad, Kart #, TC Son 4 veya Token)</label>
+            <input id="buildingSearchInput" class="input" type="search" autocomplete="off" placeholder="Örn: Mehmet, #105, 9104..." oninput="handleSearchInput('building')" />
+            <div id="buildingSearchResults" class="search-results"></div>
+          </div>
+        </div>
+
+        <div>
+          <div id="buildingResultCard" class="card">
+            <div class="card-title">Yaka Kartı Teslim &amp; Yeşil Onay</div>
+            <div class="muted small">
+              Sarı onayı olan katılımcının QR'ını okutun. Sistem 1. günde kartını teslim ettiyse 2. günde otomatik <strong>"Direkt Geçiş"</strong> uyarısı verir.
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Son Bina Girişi İşlemleri</div>
+            <div id="buildingRecentList" class="recent-list">
+              <div class="small muted">Henüz işlem yapılmadı.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: KOORDİNATÖR PANELİ -->
+    <section id="tab-dashboard" class="tab-panel">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Toplam Kayıtlı</div>
+          <div id="kpiTotal" class="kpi-val">0</div>
+          <div id="kpiBadgeSub" class="kpi-sub">0 yaka kartı teslim edildi</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Kampüste / Binaya Girmedi (Sarı)</div>
+          <div id="kpiYellow" class="kpi-val c-amber">0</div>
+          <div class="kpi-sub">Aktif gün dış kapı girişi</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Binada (Yeşil)</div>
+          <div id="kpiGreen" class="kpi-val c-emerald">0</div>
+          <div id="kpiGreenPct" class="kpi-sub">%0 katılım</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Geciken Sarı &amp; Güvenlik Uyarısı</div>
+          <div id="kpiAlerts" class="kpi-val c-red">0</div>
+          <div id="kpiAlertSub" class="kpi-sub">Eşik üstü bekleme + ihlal</div>
+        </div>
+      </div>
+
+      <!-- Sarı Takip Radarı -->
+      <div class="card">
+        <div class="card-title">
+          <span>Sarı Takip Radarı — Kampüste Olup Binaya Girmeyenler</span>
+          <div class="flex-gap">
+            <label class="small muted" for="alertMinutesInput">Uyarı Eşiği (dk):</label>
+            <input id="alertMinutesInput" type="number" min="1" max="180" class="input" style="width:74px; padding:5px 8px;" value="10" onchange="updateAlertMinutes()" />
+          </div>
+        </div>
+        <div id="yellowRadarWrap" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Katılımcı</th>
+                <th>Rol / Kurum</th>
+                <th>Dış Kapı Saati</th>
+                <th>Geçen Süre</th>
+                <th>Masa / Kart</th>
+                <th>Hızlı İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="yellowRadarBody">
+              <tr><td colspan="6" class="muted">Şu an dış kapıdan geçip binaya girmemiş kimse yok.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Masa Dağıtım İlerlemesi -->
+      <div class="card">
+        <div class="card-title">Masa Bazlı Yaka Kartı Teslim Durumu</div>
+        <div id="deskProgressGrid" class="desk-bars">
+          <div class="small muted">Henüz katılımcı yüklenmedi.</div>
+        </div>
+      </div>
+
+      <!-- Tüm Katılımcılar -->
+      <div class="card">
+        <div class="card-title">
+          <span>Tüm Katılımcılar Listesi</span>
+          <span id="listCountBadge" class="small muted">0 kişi</span>
+        </div>
+
+        <div class="filter-bar">
+          <input id="dashSearchInput" class="input" style="max-width:280px;" type="search" placeholder="İsim, #kart, kurum, token ara..." oninput="renderDashboardTable()" />
+          <button type="button" class="chip active" data-filter="all" onclick="setDashFilter('all')">Tümü</button>
+          <button type="button" class="chip" data-filter="yellow" onclick="setDashFilter('yellow')">Sarı (Yolda)</button>
+          <button type="button" class="chip" data-filter="green" onclick="setDashFilter('green')">Yeşil (Binada)</button>
+          <button type="button" class="chip" data-filter="pending" onclick="setDashFilter('pending')">Gelmedi</button>
+          <button type="button" class="chip" data-filter="nobadge" onclick="setDashFilter('nobadge')">Kart Verilmedi</button>
+          <button type="button" class="chip" data-filter="vip" onclick="setDashFilter('vip')">VIP / Konuşmacı</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Kart</th>
+                <th>Ad Soyad &amp; Maskeli TC</th>
+                <th>Rol</th>
+                <th>1. Gün</th>
+                <th>2. Gün</th>
+                <th>Yaka Kartı</th>
+                <th>İşlemler</th>
+              </tr>
+            </thead>
+            <tbody id="dashTableBody">
+              <tr><td colspan="7" class="muted">Katılımcı bulunamadı.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Güvenlik & İşlem Günlüğü -->
+      <div class="card">
+        <div class="card-title">
+          <span>Güvenlik &amp; İşlem Günlüğü</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="anomalyOnlyToggle" onchange="renderAuditLog()" />
+            <span>Sadece Güvenlik Uyarıları</span>
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Saat</th>
+                <th>Gün</th>
+                <th>Olay</th>
+                <th>Katılımcı</th>
+                <th>Detay</th>
+                <th>Görevli</th>
+              </tr>
+            </thead>
+            <tbody id="auditLogBody">
+              <tr><td colspan="6" class="muted">Kayıtlı işlem yok.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: KAYIT & AYARLAR -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="grid-2">
+        <div>
+          <!-- Demo & Hızlı Başlangıç -->
+          <div class="card">
+            <div class="card-title">Hızlı Test &amp; Şablon</div>
+            <p class="small muted" style="margin-bottom:12px;">
+              Sistemi hemen denemek için 25 kişilik gerçekçi demo verisi yükleyebilir veya kendi katılımcı listenizi hazırlamak için örnek CSV şablonunu indirebilirsiniz.
+            </p>
+            <div class="flex-gap">
+              <button type="button" class="btn btn-primary" onclick="loadDemoData()">Demo Veri Yükle (25 Kişi)</button>
+              <button type="button" class="btn btn-outline" onclick="downloadTemplateCsv()">Örnek CSV İndir</button>
+              <button type="button" class="btn btn-red btn-sm" onclick="resetAllData()">Tüm Veriyi Sıfırla</button>
+            </div>
+          </div>
+
+          <!-- CSV İçe Aktarım -->
+          <div class="card">
+            <div class="card-title">Katılımcı Listesi İçe Aktar (CSV)</div>
+            <div class="alert-banner alert-info">
+              <strong>KVKK Koruması:</strong> Yüklediğiniz CSV'deki açık TC Kimlik numaraları yalnızca önizleme anında <em>"TÜİK Resmi Liste"</em> çıktısı almanız ve 11 haneli doğrulama yapmanız için bellekte tutulur. Sisteme ve buluta yalnızca <strong>maskeli TC</strong> kaydedilir.
+            </div>
+
+            <div class="grid-2" style="gap:10px; grid-template-columns: 1fr 1fr;">
+              <div class="form-row">
+                <label class="field-label" for="deskCountInput">Katılımcı Masa Sayısı</label>
+                <input id="deskCountInput" class="input" type="number" min="1" max="12" value="4" />
+              </div>
+              <div class="form-row">
+                <label class="field-label" for="biletBaseInput">Bilet Sayfası URL (bilet.html)</label>
+                <input id="biletBaseInput" class="input" type="url" placeholder="https://siteniz.com/bilet.html" onchange="saveLocalSettings()" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label class="field-label" for="csvFileInput">CSV Dosyası Seç (.csv — virgül veya noktalı virgül destekli)</label>
+              <input id="csvFileInput" class="input" type="file" accept=".csv,.txt" onchange="handleCsvFileUpload(event)" />
+            </div>
+
+            <div class="form-row">
+              <label class="field-label" for="csvPasteInput">veya CSV Metnini Yapıştır (Google Forms'tan gelen ayrı "Ad" + "Soyad" sütunlarını da otomatik birleştirir)</label>
+              <textarea id="csvPasteInput" class="input" rows="5" placeholder="Ad Soyad;TC Kimlik No;E-posta;Kurum;Rol&#10;Ayşe Yılmaz;10000000146;ayse@ornek.edu.tr;Ankara Üni;Katılımcı"></textarea>
+            </div>
+
+            <div class="flex-gap">
+              <button type="button" class="btn btn-dark" onclick="previewCsvImport()">Önizle &amp; TC Doğrula</button>
+            </div>
+
+            <div id="csvPreviewBox" style="display:none; margin-top:14px;"></div>
+
+            <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border-light);">
+              <label class="field-label" for="tcQuickTestInput">Anlık T.C. Kimlik Kural Testi (Tekil Kontrol)</label>
+              <input id="tcQuickTestInput" class="input mono" type="text" maxlength="15" placeholder="Test etmek için 11 haneli T.C. Kimlik No yazın..." oninput="runQuickTcTest()" />
+              <div id="tcQuickTestResult" class="small muted" style="margin-top:8px;">
+                Kurallar: 11 rakam · 0 ile başlayamaz · 11. hane çift · tekrarlı/sahte olamaz · 10. ve 11. hane MERNİS algoritma doğrulaması.
+              </div>
+            </div>
+          </div>
+
+          <!-- Dışa Aktarımlar -->
+          <div class="card">
+            <div class="card-title">Dışa Aktarımlar &amp; Yedekleme</div>
+            <p class="small muted" style="margin-bottom:12px;">
+              Tüm CSV çıktıları Türkçe karakterlerin Excel'de bozulmaması için UTF-8 BOM ile indirilir.
+            </p>
+            <div class="flex-gap" style="margin-bottom:10px;">
+              <button type="button" class="btn btn-outline" onclick="exportPrintBadgesCsv()">Matbaa Yaka Kartı Listesi (Numara Sıralı)</button>
+              <button type="button" class="btn btn-outline" onclick="exportEmailLinksCsv()">Mail / Bilet Linkleri Listesi (CSV)</button>
+              <button type="button" class="btn btn-outline" onclick="exportAttendanceReportCsv()">Gün Sonu Katılım &amp; Güvenlik Raporu</button>
+            </div>
+            <div class="flex-gap">
+              <button type="button" class="btn btn-outline btn-sm" onclick="exportJsonBackup()">JSON Yedek İndir</button>
+              <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+                JSON Yedek Yükle
+                <input type="file" accept=".json" style="display:none;" onchange="importJsonBackup(event)" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <!-- Çoklu Cihaz Senkronizasyon -->
+          <div class="card">
+            <div class="card-title">Çoklu Cihaz Canlı Senkronizasyon (6–8 Telefon)</div>
+            <p class="small muted" style="margin-bottom:12px;">
+              Etkinlik günü dış kapı (3–4 telefon) ve bina girişindeki (3–4 telefon) cihazların aynı Sarı/Yeşil durumunu saniyesinde görmesi için ücretsiz bir <strong>Firebase Realtime Database</strong> bağlantısı girebilirsiniz.
+            </p>
+
+            <div class="form-row">
+              <label class="field-label" for="fbUrlInput">Firebase Realtime Database URL</label>
+              <input id="fbUrlInput" class="input" type="url" placeholder="https://datum-giris-default-rtdb.europe-west1.firebasedatabase.app" />
+            </div>
+
+            <div class="form-row">
+              <label class="field-label" for="fbAuthInput">Auth / Database Secret (opsiyonel — kurallar açıksa boş bırakın)</label>
+              <input id="fbAuthInput" class="input" type="password" placeholder="Opsiyonel gizli anahtar" />
+            </div>
+
+            <div class="form-row">
+              <label class="field-label" for="staffPinInput">Görevli Giriş PIN Kodu (opsiyonel — örn. 2026)</label>
+              <input id="staffPinInput" class="input" type="text" maxlength="12" placeholder="Boş bırakılırsa PIN sorulmaz" onchange="saveLocalSettings()" />
+            </div>
+
+            <div class="flex-gap">
+              <button type="button" class="btn btn-primary" onclick="connectFirebaseFromForm()">Bağlan &amp; Senkronize Et</button>
+              <button type="button" class="btn btn-emerald" onclick="pushAllToFirebase()">Mevcut Listeyi Buluta Yükle</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="disconnectFirebase()">Yerel Moda Dön</button>
+            </div>
+
+            <div id="syncStatusBox" class="alert-banner alert-info" style="margin-top:12px;">
+              Şu an <strong>Yerel Mod</strong> aktif (veriler yalnızca bu tarayıcıda tutulur).
+            </div>
+
+            <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border-light);">
+              <button type="button" class="btn btn-dark btn-sm" onclick="showStaffShareModal()">
+                Diğer Görevli Telefonları İçin Bağlantı QR'ı Oluştur
+              </button>
+              <span class="small muted" style="display:block; margin-top:6px;">
+                7 görevlinin telefonuna tek tek ayar girmek yerine bu QR'ı okutarak otomatik bağlanmalarını sağlayın.
+              </span>
+            </div>
+
+            <details class="accordion">
+              <summary>Ücretsiz Firebase Realtime Database Nasıl Kurulur? (5 Adım)</summary>
+              <ol>
+                <li><strong>console.firebase.google.com</strong> adresine Google hesabınızla girin ve yeni bir proje oluşturun (kredi kartı gerekmez).</li>
+                <li>Sol menüden <strong>Build → Realtime Database → Create Database</strong> seçin (konum olarak Avrupa / Belçika seçebilirsiniz).</li>
+                <li>Başlangıç modu olarak test/etkinlik süresince okuma-yazma kuralını açın (etkinlik bitince Rules sekmesinden <code>false</code> yaparak kapatın).</li>
+                <li>Veritabanı ekranındaki <code>https://...firebasedatabase.app</code> URL'sini kopyalayıp yukarıdaki alana yapıştırın ve <strong>Bağlan &amp; Senkronize Et</strong> deyin.</li>
+                <li>Katılımcı listesini yükledikten sonra <strong>Mevcut Listeyi Buluta Yükle</strong> butonuna basın ve diğer 6–7 görevliye <em>Bağlantı QR'ını</em> okutun.</li>
+              </ol>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Görevli Giriş Modal -->
+  <div id="staffModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-title">Görevli Tanımlama</div>
+      <p class="small muted" style="margin-bottom:14px;">
+        Tüm taramalar güvenlik günlüğüne görevli adınızla kaydedilir.
+      </p>
+      <div class="form-row">
+        <label class="field-label" for="modalStaffName">Adınız Soyadınız</label>
+        <input id="modalStaffName" class="input" type="text" placeholder="Örn: Zeynep Demir (Dış Kapı 1)" />
+      </div>
+      <div class="form-row" id="modalPinRow" style="display:none;">
+        <label class="field-label" for="modalStaffPin">Görevli PIN Kodu</label>
+        <input id="modalStaffPin" class="input" type="password" placeholder="Koordinatörün verdiği PIN" />
+      </div>
+      <div id="modalPinErr" class="small c-red" style="display:none; margin-bottom:10px; font-weight:700;">
+        PIN kodu hatalı!
+      </div>
+      <button type="button" class="btn btn-primary btn-lg" onclick="submitStaffModal()">Devam Et</button>
+    </div>
+  </div>
+
+  <!-- QR / Bilet Önizleme & Görevli Paylaşım Modal -->
+  <div id="qrModal" class="modal-backdrop" onclick="if(event.target===this) closeQrModal()">
+    <div class="modal-box" style="text-align:center;">
+      <div id="qrModalTitle" class="modal-title">QR Kart</div>
+      <div id="qrModalSub" class="small muted" style="margin-bottom:14px;"></div>
+      <div id="qrModalBox" style="display:inline-flex; padding:14px; background:#fff; border:2px solid #0f172a; border-radius:14px; margin-bottom:12px;"></div>
+      <div id="qrModalLinkWrap" style="margin-bottom:14px;">
+        <input id="qrModalUrlInput" class="input mono small" type="text" readonly onclick="this.select()" />
+      </div>
+      <div class="flex-gap" style="justify-content:center;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="copyQrModalUrl()">Linki Kopyala</button>
+        <a id="qrModalOpenLink" class="btn btn-outline btn-sm" target="_blank" rel="noopener" style="text-decoration:none;">Yeni Sekmede Aç</a>
+        <button type="button" class="btn btn-dark btn-sm" onclick="closeQrModal()">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'datum_checkin_state_v1';
+      var SETTINGS_KEY = 'datum_checkin_settings_v1';
+      var STAFF_KEY = 'datum_checkin_staff_v1';
+      var QUEUE_KEY = 'datum_checkin_offline_queue_v1';
+
+      var state = {
+        attendees: {}, // token -> record
+        logs: [],      // newest first
+        updatedAt: 0
+      };
+
+      var settings = {
+        activeDay: 'day1',
+        soundEnabled: true,
+        autoGreen: false,
+        alertMinutes: 10,
+        deskCount: 4,
+        biletBaseUrl: '',
+        fbUrl: '',
+        fbAuth: '',
+        staffPin: ''
+      };
+
+      var staffName = '';
+      var dashFilter = 'all';
+      var pendingImportData = null; // Holds raw TCs in memory ONLY during import preview for TUIK export
+      var offlineQueue = [];
+      var scanners = { gate: null, building: null };
+      var scannerRunning = { gate: false, building: false };
+      var lastScanCooldown = { token: '', ts: 0 };
+      var fbEventSource = null;
+      var fbPollTimer = null;
+      var fbSyncState = 'local'; // local | live | syncing | error
+      var audioCtx = null;
+
+      /* ---------- UTF-8 & Turkish Helpers ---------- */
+      function normalizeTR(str) {
+        if (!str) return '';
+        return String(str)
+          .toLocaleLowerCase('tr-TR')
+          .replace(/ğ/g, 'g')
+          .replace(/ü/g, 'u')
+          .replace(/ş/g, 's')
+          .replace(/ı/g, 'i')
+          .replace(/İ/g, 'i')
+          .replace(/ö/g, 'o')
+          .replace(/ç/g, 'c')
+          .trim();
+      }
+
+      function encodeBase64UrlUtf8(str) {
+        var bytes = new TextEncoder().encode(str);
+        var binary = '';
+        for (var i = 0; i < bytes.length; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      function decodeBase64UrlUtf8(b64url) {
+        var b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4 !== 0) b64 += '=';
+        var binary = atob(b64);
+        var bytes = new Uint8Array(binary.length);
+        for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return new TextDecoder('utf-8').decode(bytes);
+      }
+
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatCardNo(num) {
+        var n = parseInt(num, 10);
+        if (isNaN(n) || n < 1) return '#0001';
+        return '#' + String(n).padStart(4, '0');
+      }
+
+      function formatTime(iso) {
+        if (!iso) return '—';
+        try {
+          var d = new Date(iso);
+          return d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        } catch (e) { return iso; }
+      }
+
+      function minutesSince(iso) {
+        if (!iso) return 0;
+        var diff = Date.now() - new Date(iso).getTime();
+        return Math.max(0, Math.floor(diff / 60000));
+      }
+
+      /* ---------- TC Kimlik Validation & Masking ---------- */
+      function validateTCDetailed(raw) {
+        var tc = String(raw === null || raw === undefined ? '' : raw).trim();
+        if (!tc) {
+          return { valid: false, code: 'EMPTY', reason: 'T.C. Kimlik No boş.', isForeign: false, cleanTc: '' };
+        }
+        if (/[^0-9]/.test(tc)) {
+          return { valid: false, code: 'NON_DIGIT', reason: 'Yalnızca rakam içermeli (harf, boşluk veya sembol olamaz).', isForeign: false, cleanTc: tc };
+        }
+        if (tc.length !== 11) {
+          return { valid: false, code: 'LENGTH', reason: 'Tam 11 haneli olmalı (girilen: ' + tc.length + ' hane).', isForeign: false, cleanTc: tc };
+        }
+        if (tc.charAt(0) === '0') {
+          return { valid: false, code: 'LEADING_ZERO', reason: 'İlk hane 0 ile başlayamaz.', isForeign: false, cleanTc: tc };
+        }
+        var d = [];
+        for (var i = 0; i < 11; i++) d.push(parseInt(tc.charAt(i), 10));
+
+        if (d[10] % 2 !== 0) {
+          return { valid: false, code: 'ODD_LAST_DIGIT', reason: '11. (son) hane mutlaka çift sayı (0, 2, 4, 6, 8) olmalıdır.', isForeign: false, cleanTc: tc };
+        }
+        if (/^([0-9])\1{9}[0-9]$/.test(tc) || tc === '12345678950') {
+          return { valid: false, code: 'FAKE_PATTERN', reason: 'Geçersiz / sahte tekrarlı veya sıralı numara.', isForeign: false, cleanTc: tc };
+        }
+
+        var oddSum = d[0] + d[2] + d[4] + d[6] + d[8];
+        var evenSum = d[1] + d[3] + d[5] + d[7];
+        var d10 = ((7 * oddSum - evenSum) % 10 + 10) % 10;
+        if (d10 !== d[9]) {
+          return { valid: false, code: 'CHECKSUM_10', reason: '10. hane algoritma doğrulamasından geçmedi.', isForeign: false, cleanTc: tc };
+        }
+
+        var sum10 = 0;
+        for (var j = 0; j < 10; j++) sum10 += d[j];
+        if ((sum10 % 10) !== d[10] || ((8 * oddSum) % 10) !== d[10]) {
+          return { valid: false, code: 'CHECKSUM_11', reason: '11. hane algoritma doğrulamasından geçmedi.', isForeign: false, cleanTc: tc };
+        }
+
+        var isForeign = tc.indexOf('99') === 0 || tc.indexOf('98') === 0;
+        return {
+          valid: true,
+          code: 'OK',
+          reason: isForeign ? 'Geçerli (Yabancı Kimlik No)' : 'Geçerli T.C. Kimlik No',
+          isForeign: isForeign,
+          cleanTc: tc
+        };
+      }
+
+      function validateTC(raw) {
+        return validateTCDetailed(raw).valid;
+      }
+
+      window.runQuickTcTest = function () {
+        var val = document.getElementById('tcQuickTestInput').value;
+        var out = document.getElementById('tcQuickTestResult');
+        if (!val.trim()) {
+          out.className = 'small muted';
+          out.textContent = 'Kurallar: 11 rakam · 0 ile başlayamaz · 11. hane çift · tekrarlı/sahte olamaz · 10. ve 11. hane MERNİS algoritma doğrulaması.';
+          return;
+        }
+        var res = validateTCDetailed(val);
+        if (res.valid) {
+          out.className = 'alert-banner alert-ok';
+          out.style.marginTop = '8px';
+          out.style.marginBottom = '0';
+          out.innerHTML = '✓ <strong>' + escapeHtml(res.reason) + '</strong> — Tüm resmi kurallar sağlandı.';
+        } else {
+          out.className = 'alert-banner alert-err';
+          out.style.marginTop = '8px';
+          out.style.marginBottom = '0';
+          out.innerHTML = '✕ <strong>Geçersiz (' + escapeHtml(res.code) + '):</strong> ' + escapeHtml(res.reason);
+        }
+      };
+
+      function maskTC(raw) {
+        var tc = String(raw || '').replace(/\s+/g, '');
+        if (tc.length < 4) return '***********';
+        return tc.slice(0, 2) + '*'.repeat(Math.max(2, tc.length - 4)) + tc.slice(-2);
+      }
+
+      async function hashTC(raw) {
+        var clean = String(raw || '').replace(/\s+/g, '');
+        if (window.crypto && window.crypto.subtle) {
+          try {
+            var buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode('DATUM26:' + clean));
+            var arr = Array.from(new Uint8Array(buf));
+            return arr.slice(0, 8).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+          } catch (e) {}
+        }
+        // Deterministic FNV-1a fallback for file:// without subtleCrypto
+        var h = 2166136261;
+        for (var i = 0; i < clean.length; i++) {
+          h ^= clean.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return 'fnv_' + (h >>> 0).toString(16);
+      }
+
+      function generateToken(existingSet) {
+        var alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+        for (var attempt = 0; attempt < 20; attempt++) {
+          var bytes = new Uint8Array(8);
+          if (window.crypto && window.crypto.getRandomValues) {
+            window.crypto.getRandomValues(bytes);
+          } else {
+            for (var k = 0; k < 8; k++) bytes[k] = Math.floor(Math.random() * 256);
+          }
+          var part1 = '';
+          var part2 = '';
+          for (var i = 0; i < 4; i++) part1 += alphabet[bytes[i] % alphabet.length];
+          for (var j = 4; j < 8; j++) part2 += alphabet[bytes[j] % alphabet.length];
+          var tok = 'DTM26-' + part1 + '-' + part2;
+          if (!existingSet || !existingSet[tok]) return tok;
+        }
+        return 'DTM26-' + Date.now().toString(36).toUpperCase();
+      }
+
+      /* ---------- Audio & Toast ---------- */
+      function playTone(type) {
+        if (!settings.soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            var Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (!audioCtx) return;
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+
+          var now = audioCtx.currentTime;
+          if (type === 'ok') {
+            [587.33, 880].forEach(function (freq, idx) {
+              var osc = audioCtx.createOscillator();
+              var gain = audioCtx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+              gain.gain.setValueAtTime(0.16, now + idx * 0.08);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.16);
+              osc.connect(gain);
+              gain.connect(audioCtx.destination);
+              osc.start(now + idx * 0.08);
+              osc.stop(now + idx * 0.08 + 0.17);
+            });
+            if (navigator.vibrate) navigator.vibrate(60);
+          } else {
+            [220, 180].forEach(function (freq, idx) {
+              var osc = audioCtx.createOscillator();
+              var gain = audioCtx.createGain();
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+              gain.gain.setValueAtTime(0.18, now + idx * 0.16);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.14);
+              osc.connect(gain);
+              gain.connect(audioCtx.destination);
+              osc.start(now + idx * 0.16);
+              osc.stop(now + idx * 0.16 + 0.15);
+            });
+            if (navigator.vibrate) navigator.vibrate([120, 70, 120]);
+          }
+        } catch (e) {}
+      }
+
+      function toast(msg, kind) {
+        var box = document.getElementById('toastContainer');
+        var el = document.createElement('div');
+        el.className = 'toast ' + (kind || '');
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 3200);
+      }
+
+      /* ---------- Persistence ---------- */
+      function saveLocalState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function saveLocalSettings() {
+        var autoEl = document.getElementById('autoGreenToggle');
+        if (autoEl) settings.autoGreen = autoEl.checked;
+        var baseEl = document.getElementById('biletBaseInput');
+        if (baseEl && baseEl.value.trim()) settings.biletBaseUrl = baseEl.value.trim();
+        var pinEl = document.getElementById('staffPinInput');
+        if (pinEl) settings.staffPin = pinEl.value.trim();
+        try {
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        } catch (e) {}
+      }
+
+      function saveOfflineQueue() {
+        try {
+          localStorage.setItem(QUEUE_KEY, JSON.stringify(offlineQueue));
+        } catch (e) {}
+        updateSyncBadge();
+      }
+
+      function defaultBiletUrl() {
+        var href = window.location.href.split('#')[0].split('?')[0];
+        if (href.endsWith('/')) return href + 'bilet.html';
+        var lastSlash = href.lastIndexOf('/');
+        if (lastSlash !== -1) return href.slice(0, lastSlash + 1) + 'bilet.html';
+        return 'bilet.html';
+      }
+
+      function loadFromStorage() {
+        try {
+          var rawSet = localStorage.getItem(SETTINGS_KEY);
+          if (rawSet) {
+            var parsedSet = JSON.parse(rawSet);
+            Object.assign(settings, parsedSet);
+          }
+        } catch (e) {}
+        if (!settings.biletBaseUrl) settings.biletBaseUrl = defaultBiletUrl();
+
+        try {
+          var rawState = localStorage.getItem(STORAGE_KEY);
+          if (rawState) {
+            var parsedState = JSON.parse(rawState);
+            if (parsedState && parsedState.attendees) state.attendees = parsedState.attendees;
+            if (parsedState && Array.isArray(parsedState.logs)) state.logs = parsedState.logs;
+          }
+        } catch (e) {}
+
+        try {
+          var rawQ = localStorage.getItem(QUEUE_KEY);
+          if (rawQ) offlineQueue = JSON.parse(rawQ) || [];
+        } catch (e) {}
+
+        try {
+          staffName = localStorage.getItem(STAFF_KEY) || '';
+        } catch (e) {}
+
+        // Apply #cfg= from URL hash if volunteer scanned share QR
+        if (window.location.hash && window.location.hash.indexOf('#cfg=') === 0) {
+          try {
+            var cfgStr = decodeBase64UrlUtf8(window.location.hash.slice(5));
+            var cfg = JSON.parse(cfgStr);
+            if (cfg.fbUrl) settings.fbUrl = cfg.fbUrl;
+            if (typeof cfg.fbAuth === 'string') settings.fbAuth = cfg.fbAuth;
+            if (typeof cfg.staffPin === 'string') settings.staffPin = cfg.staffPin;
+            if (cfg.biletBaseUrl) settings.biletBaseUrl = cfg.biletBaseUrl;
+            saveLocalSettings();
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+            toast('Görevli cihaz ayarları otomatik yüklendi!', 'ok');
+          } catch (err) {
+            toast('Paylaşım bağlantısı okunamadı.', 'err');
+          }
+        }
+      }
+
+      /* ---------- Sync Engine (Firebase Realtime Database REST + SSE) ---------- */
+      function fbEndpoint(path) {
+        var base = (settings.fbUrl || '').trim().replace(/\/+$/, '');
+        if (!base) return '';
+        var url = base + '/datum_v1' + path + '.json';
+        if (settings.fbAuth && settings.fbAuth.trim()) {
+          url += '?auth=' + encodeURIComponent(settings.fbAuth.trim());
+        }
+        return url;
+      }
+
+      function updateSyncBadge() {
+        var dot = document.getElementById('syncDot');
+        var lbl = document.getElementById('syncLabel');
+        var box = document.getElementById('syncStatusBox');
+        dot.className = 'sync-dot';
+
+        if (!settings.fbUrl) {
+          lbl.textContent = 'Yerel Mod';
+          if (box) {
+            box.className = 'alert-banner alert-info';
+            box.innerHTML = 'Şu an <strong>Yerel Mod</strong> aktif (veriler yalnızca bu tarayıcıda tutulur).';
+          }
+          return;
+        }
+
+        if (offlineQueue.length > 0) {
+          dot.classList.add('warn');
+          lbl.textContent = 'Bekleyen: ' + offlineQueue.length;
+          if (box) {
+            box.className = 'alert-banner alert-warn';
+            box.innerHTML = 'Bağlantı zayıf veya çevrimdışı. Kuyrukta bekleyen <strong>' + offlineQueue.length + '</strong> işlem var, internet gelince otomatik gönderilecek.';
+          }
+        } else if (fbSyncState === 'live') {
+          dot.classList.add('live');
+          lbl.textContent = 'Canlı Senkron ✓';
+          if (box) {
+            box.className = 'alert-banner alert-ok';
+            box.innerHTML = '<strong>Canlı Senkronizasyon Aktif:</strong> Tüm görevli telefonları anlık olarak aynı listeyi paylaşıyor.';
+          }
+        } else if (fbSyncState === 'error') {
+          dot.classList.add('err');
+          lbl.textContent = 'Bağlantı Hatası';
+          if (box) {
+            box.className = 'alert-banner alert-err';
+            box.innerHTML = 'Firebase bağlantısı kurulamadı. URL veya veritabanı okuma/yazma kurallarını kontrol edin.';
+          }
+        } else {
+          dot.classList.add('warn');
+          lbl.textContent = 'Bağlanıyor...';
+        }
+      }
+
+      async function fbFetchJson(path, method, bodyObj) {
+        var url = fbEndpoint(path);
+        if (!url) throw new Error('Firebase URL yok');
+        var opts = { method: method || 'GET', headers: {} };
+        if (bodyObj !== undefined) {
+          opts.headers['Content-Type'] = 'application/json';
+          opts.body = JSON.stringify(bodyObj);
+        }
+        var res = await fetch(url, opts);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      }
+
+      async function queueOrPatch(path, patchObj) {
+        if (!settings.fbUrl) return;
+        try {
+          await fbFetchJson(path, 'PATCH', patchObj);
+        } catch (err) {
+          offlineQueue.push({ path: path, method: 'PATCH', body: patchObj, ts: Date.now() });
+          saveOfflineQueue();
+        }
+      }
+
+      async function queueOrPut(path, bodyObj) {
+        if (!settings.fbUrl) return;
+        try {
+          await fbFetchJson(path, 'PUT', bodyObj);
+        } catch (err) {
+          offlineQueue.push({ path: path, method: 'PUT', body: bodyObj, ts: Date.now() });
+          saveOfflineQueue();
+        }
+      }
+
+      async function flushOfflineQueue() {
+        if (!settings.fbUrl || offlineQueue.length === 0) return;
+        var remaining = [];
+        for (var i = 0; i < offlineQueue.length; i++) {
+          var item = offlineQueue[i];
+          try {
+            await fbFetchJson(item.path, item.method, item.body);
+          } catch (e) {
+            remaining = offlineQueue.slice(i);
+            break;
+          }
+        }
+        if (remaining.length !== offlineQueue.length) {
+          offlineQueue = remaining;
+          saveOfflineQueue();
+          if (offlineQueue.length === 0) toast('Çevrimdışı bekleyen işlemler senkronize edildi.', 'ok');
+        }
+      }
+
+      function applyCloudSnapshot(data) {
+        if (!data) return;
+        if (data.attendees && typeof data.attendees === 'object') {
+          state.attendees = data.attendees;
+        }
+        if (data.logs && typeof data.logs === 'object') {
+          var arr = Object.keys(data.logs).map(function (k) { return data.logs[k]; }).filter(Boolean);
+          arr.sort(function (a, b) { return (b.ts || '').localeCompare(a.ts || ''); });
+          state.logs = arr.slice(0, 200);
+        }
+        saveLocalState();
+        renderAll();
+      }
+
+      function applyStreamPatch(path, data) {
+        if (path === '/' || path === '') {
+          if (data) applyCloudSnapshot(data);
+          return;
+        }
+        var parts = path.split('/').filter(Boolean);
+        if (parts[0] === 'attendees') {
+          if (parts.length === 1 && data) {
+            state.attendees = data;
+          } else if (parts.length === 2) {
+            var tok = parts[1];
+            if (data === null) delete state.attendees[tok];
+            else state.attendees[tok] = Object.assign(state.attendees[tok] || {}, data);
+          } else if (parts.length >= 3) {
+            var t2 = parts[1];
+            var field = parts[2];
+            if (!state.attendees[t2]) state.attendees[t2] = {};
+            if (parts.length === 3) {
+              if (typeof data === 'object' && data !== null && typeof state.attendees[t2][field] === 'object') {
+                state.attendees[t2][field] = Object.assign({}, state.attendees[t2][field], data);
+              } else {
+                state.attendees[t2][field] = data;
+              }
+            } else if (parts.length === 4) {
+              if (!state.attendees[t2][field]) state.attendees[t2][field] = {};
+              state.attendees[t2][field][parts[3]] = data;
+            }
+          }
+          saveLocalState();
+          renderAll();
+        } else if (parts[0] === 'logs' && data) {
+          if (parts.length === 1 && typeof data === 'object') {
+            var list = Object.keys(data).map(function (k) { return data[k]; }).filter(Boolean);
+            list.sort(function (a, b) { return (b.ts || '').localeCompare(a.ts || ''); });
+            state.logs = list.slice(0, 200);
+          } else if (parts.length === 2 && data.id) {
+            var exists = state.logs.some(function (l) { return l.id === data.id; });
+            if (!exists) {
+              state.logs.unshift(data);
+              state.logs = state.logs.slice(0, 200);
+            }
+          }
+          saveLocalState();
+          renderAuditLog();
+        }
+      }
+
+      async function pullCloudFull() {
+        if (!settings.fbUrl) return;
+        try {
+          var data = await fbFetchJson('', 'GET');
+          if (data) applyCloudSnapshot(data);
+          fbSyncState = 'live';
+          updateSyncBadge();
+        } catch (err) {
+          fbSyncState = 'error';
+          updateSyncBadge();
+        }
+      }
+
+      function startFirebaseSync() {
+        stopFirebaseSync(true);
+        if (!settings.fbUrl) {
+          fbSyncState = 'local';
+          updateSyncBadge();
+          return;
+        }
+        fbSyncState = 'syncing';
+        updateSyncBadge();
+        pullCloudFull().then(flushOfflineQueue);
+
+        // SSE stream for sub-second sync across 6-8 phones
+        var sseUrl = fbEndpoint('');
+        if (sseUrl && typeof EventSource !== 'undefined') {
+          try {
+            fbEventSource = new EventSource(sseUrl);
+            fbEventSource.addEventListener('put', function (ev) {
+              fbSyncState = 'live';
+              updateSyncBadge();
+              try {
+                var parsed = JSON.parse(ev.data);
+                applyStreamPatch(parsed.path || '/', parsed.data);
+              } catch (e) {}
+            });
+            fbEventSource.addEventListener('patch', function (ev) {
+              fbSyncState = 'live';
+              updateSyncBadge();
+              try {
+                var parsed = JSON.parse(ev.data);
+                applyStreamPatch(parsed.path || '/', parsed.data);
+              } catch (e) {}
+            });
+            fbEventSource.onerror = function () {
+              // Keep polling fallback running
+              if (offlineQueue.length === 0) {
+                fbSyncState = 'syncing';
+                updateSyncBadge();
+              }
+            };
+          } catch (e) {}
+        }
+
+        // 5-second fallback poll + offline queue flush
+        fbPollTimer = setInterval(function () {
+          flushOfflineQueue();
+          if (!fbEventSource || fbEventSource.readyState !== 1) {
+            pullCloudFull();
+          }
+        }, 5000);
+      }
+
+      function stopFirebaseSync(keepUrl) {
+        if (fbEventSource) {
+          fbEventSource.close();
+          fbEventSource = null;
+        }
+        if (fbPollTimer) {
+          clearInterval(fbPollTimer);
+          fbPollTimer = null;
+        }
+        if (!keepUrl) {
+          settings.fbUrl = '';
+          settings.fbAuth = '';
+          saveLocalSettings();
+          fbSyncState = 'local';
+          updateSyncBadge();
+        }
+      }
+
+      window.connectFirebaseFromForm = function () {
+        var url = document.getElementById('fbUrlInput').value.trim().replace(/\/+$/, '');
+        var auth = document.getElementById('fbAuthInput').value.trim();
+        if (!url || !/^https:\/\/.+/.test(url)) {
+          toast('Geçerli bir https://... Firebase Realtime Database URL girin.', 'err');
+          return;
+        }
+        settings.fbUrl = url;
+        settings.fbAuth = auth;
+        saveLocalSettings();
+        startFirebaseSync();
+        toast('Firebase bağlantısı başlatıldı.', 'ok');
+      };
+
+      window.pushAllToFirebase = async function () {
+        if (!settings.fbUrl) {
+          toast('Önce Firebase URL girip bağlanın.', 'warn');
+          return;
+        }
+        var count = Object.keys(state.attendees).length;
+        if (count === 0) {
+          toast('Buluta yüklenecek katılımcı yok.', 'warn');
+          return;
+        }
+        if (!confirm('Yereldeki ' + count + ' katılımcı kaydı buluttaki mevcut verilerin üzerine yazılacak. Onaylıyor musunuz?')) return;
+        try {
+          var logMap = {};
+          state.logs.slice(0, 150).forEach(function (l) { logMap[l.id] = l; });
+          await fbFetchJson('', 'PUT', {
+            attendees: state.attendees,
+            logs: logMap,
+            updatedAt: Date.now()
+          });
+          fbSyncState = 'live';
+          updateSyncBadge();
+          toast(count + ' katılımcı buluta yüklendi!', 'ok');
+        } catch (err) {
+          fbSyncState = 'error';
+          updateSyncBadge();
+          toast('Bulut yüklemesi başarısız: ' + err.message, 'err');
+        }
+      };
+
+      window.disconnectFirebase = function () {
+        stopFirebaseSync(false);
+        document.getElementById('fbUrlInput').value = '';
+        document.getElementById('fbAuthInput').value = '';
+        toast('Yerel moda geçildi.', 'ok');
+      };
+
+      /* ---------- Core State Mutations ---------- */
+      function addLog(type, attendee, detail, isAnomaly) {
+        var entry = {
+          id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          ts: new Date().toISOString(),
+          day: settings.activeDay,
+          type: type,
+          token: attendee ? attendee.token : '—',
+          name: attendee ? attendee.name : 'Bilinmeyen',
+          detail: detail,
+          staff: staffName || 'Görevli',
+          anomaly: !!isAnomaly
+        };
+        state.logs.unshift(entry);
+        if (state.logs.length > 300) state.logs = state.logs.slice(0, 300);
+        saveLocalState();
+        queueOrPut('/logs/' + entry.id, entry);
+      }
+
+      function markGateYellow(token) {
+        var att = state.attendees[token];
+        if (!att) return;
+        var dayKey = settings.activeDay;
+        var nowIso = new Date().toISOString();
+        att[dayKey] = Object.assign(att[dayKey] || {}, {
+          status: 'yellow',
+          gateAt: nowIso,
+          gateBy: staffName || 'Görevli'
+        });
+        saveLocalState();
+        queueOrPatch('/attendees/' + token + '/' + dayKey, {
+          status: 'yellow',
+          gateAt: nowIso,
+          gateBy: staffName || 'Görevli'
+        });
+        addLog('DIŞ KAPI (SARI)', att, 'Kimlik doğrulandı, kampüse alındı.', false);
+        playTone('ok');
+        toast(att.name + ' — SARI olarak işaretlendi.', 'ok');
+        renderAll();
+        renderGateResult(token, 'confirmed_yellow');
+      }
+
+      function rejectIdMismatch(token) {
+        var att = state.attendees[token];
+        if (!att) return;
+        addLog('KİMLİK UYUŞMAZLIĞI', att, 'Dış kapıda fiziki kimlik ile QR ismi uyuşmadı — GİRİŞ REDDEDİLDİ.', true);
+        playTone('err');
+        toast('Güvenlik reddi günlüğe işlendi!', 'err');
+        renderAll();
+        renderGateResult(token, 'rejected');
+      }
+
+      function markBuildingGreen(token, isGateSkipOverride) {
+        var att = state.attendees[token];
+        if (!att) return;
+        var dayKey = settings.activeDay;
+        var nowIso = new Date().toISOString();
+        var dayObj = att[dayKey] || {};
+        var patchDay = {
+          status: 'green',
+          buildingAt: nowIso,
+          buildingBy: staffName || 'Görevli'
+        };
+        if (isGateSkipOverride) {
+          patchDay.gateAt = nowIso;
+          patchDay.gateBy = (staffName || 'Görevli') + ' (İstisna)';
+          patchDay.anomaly = 'GATE_SKIPPED_OVERRIDE';
+        }
+        att[dayKey] = Object.assign({}, dayObj, patchDay);
+
+        var rootPatch = {};
+        if (!att.badgeDelivered) {
+          att.badgeDelivered = true;
+          att.badgeDeliveredAt = nowIso;
+          att.badgeDeliveredBy = staffName || 'Görevli';
+          rootPatch.badgeDelivered = true;
+          rootPatch.badgeDeliveredAt = nowIso;
+          rootPatch.badgeDeliveredBy = att.badgeDeliveredBy;
+        }
+
+        saveLocalState();
+        queueOrPatch('/attendees/' + token + '/' + dayKey, patchDay);
+        if (Object.keys(rootPatch).length > 0) {
+          queueOrPatch('/attendees/' + token, rootPatch);
+        }
+
+        if (isGateSkipOverride) {
+          addLog('İSTİSNA GİRİŞ (DIŞ KAPI ATLANDI)', att, 'Dış kapı (Sarı) kaydı olmadan bina girişinde kimlik kontrolüyle Yeşil yapıldı.', true);
+          playTone('ok');
+          toast(att.name + ' — İstisna ile Yeşil işaretlendi.', 'warn');
+        } else {
+          addLog('BİNA GİRİŞİ (YEŞİL)', att, att.desk + ' ' + formatCardNo(att.cardNo) + ' — Binaya alındı.', false);
+          playTone('ok');
+          toast(att.name + ' — YEŞİL (' + att.desk + ' ' + formatCardNo(att.cardNo) + ')', 'ok');
+        }
+
+        renderAll();
+        renderBuildingResult(token, 'confirmed_green');
+      }
+
+      /* ---------- Rendering: Gate & Building Results ---------- */
+      function renderGateResult(token, modeOverride) {
+        var box = document.getElementById('gateResultCard');
+        if (!token) {
+          box.innerHTML = '<div class="card-title">Kimlik Doğrulama &amp; Sarı Onay</div><div class="muted small">Katılımcının QR kodunu okuttuğunuzda <strong>Ad Soyad</strong> ve <strong>Maskeli TC</strong> burada görünür.</div>';
+          return;
+        }
+
+        var att = state.attendees[token];
+        if (!att) {
+          playTone('err');
+          box.innerHTML =
+            '<div class="result-box state-red">' +
+              '<span class="result-status-tag tag-red">KAYITLI DEĞİL / GEÇERSİZ QR</span>' +
+              '<div class="verify-name">Listede Bulunamadı</div>' +
+              '<p class="small">Okutulan kod: <strong class="mono">' + escapeHtml(token) + '</strong></p>' +
+              '<p class="small" style="margin-top:8px;">Bu QR kod aktif katılımcı listesinde yok. Kişiyi ön kayıt kontrol masasına yönlendirin.</p>' +
+            '</div>';
+          return;
+        }
+
+        var d = att[settings.activeDay] || { status: 'pending' };
+        var isVip = ['Konuşmacı', 'Sponsor', 'VIP'].indexOf(att.role) !== -1;
+        var cardLabel = att.desk + ' · ' + formatCardNo(att.cardNo);
+
+        if (modeOverride === 'confirmed_yellow') {
+          box.innerHTML =
+            '<div class="result-box state-yellow">' +
+              '<span class="result-status-tag tag-yellow">SARI ONAYLANDI — KAMPÜSE ALINDI</span>' +
+              '<div class="verify-name">' + escapeHtml(att.name) + '</div>' +
+              '<div class="small muted">' + escapeHtml(cardLabel) + ' · Saat ' + formatTime(d.gateAt) + '</div>' +
+              '<p class="small" style="margin-top:10px; font-weight:700; color:#92400e;">Katılımcıya bina girişinde doğrudan <u>' + escapeHtml(att.desk) + '</u> masasına gitmesini söyleyebilirsiniz.</p>' +
+            '</div>';
+          return;
+        }
+
+        if (modeOverride === 'rejected') {
+          box.innerHTML =
+            '<div class="result-box state-red">' +
+              '<span class="result-status-tag tag-red">KİMLİK UYUŞMAZLIĞI — REDDEDİLDİ</span>' +
+              '<div class="verify-name">' + escapeHtml(att.name) + '</div>' +
+              '<p class="small">Olay güvenlik günlüğüne kaydedildi. Güvenlik sorumlusu ile iletişime geçin.</p>' +
+            '</div>';
+          return;
+        }
+
+        if (d.status === 'yellow' || d.status === 'green') {
+          playTone('err');
+          var priorMsg = d.status === 'green'
+            ? 'Bu katılımcı <strong>' + formatTime(d.gateAt) + '</strong>\'de dış kapıdan geçti ve <strong>' + formatTime(d.buildingAt) + '</strong>\'de binaya girdi.'
+            : 'Bu QR kod <strong>' + formatTime(d.gateAt) + '</strong>\'de (<strong>' + escapeHtml(d.gateBy || 'Görevli') + '</strong>) tarafından zaten okutuldu!';
+          addLog('MÜKERRER QR DENEMESİ (DIŞ KAPI)', att, 'Zaten ' + d.status.toUpperCase() + ' durumunda olan QR tekrar okutuldu.', true);
+          renderAuditLog();
+
+          box.innerHTML =
+            '<div class="result-box state-red">' +
+              '<span class="result-status-tag tag-red">UYARI: BU QR BUGÜN ZATEN KULLANILDI</span>' +
+              '<div class="verify-name">' + escapeHtml(att.name) + '</div>' +
+              '<div class="verify-tc-box"><span class="small muted">Maskeli TC</span><span class="verify-tc-val">' + escapeHtml(att.maskedTc) + '</span></div>' +
+              '<p class="small" style="color:#991b1b; font-weight:700;">' + priorMsg + '</p>' +
+              '<p class="small muted" style="margin-top:8px;">Ekran görüntüsü paylaşımı ihtimaline karşı fiziki kimliği kontrol ediniz.</p>' +
+            '</div>';
+          return;
+        }
+
+        // Status === pending -> show yellow verification card
+        box.innerHTML =
+          '<div class="result-box state-yellow">' +
+            '<div class="flex-between" style="margin-bottom:8px;">' +
+              '<span class="result-status-tag tag-pending" style="margin:0;">KİMLİK DOĞRULAMA BEKLİYOR</span>' +
+              '<span class="result-status-tag ' + (isVip ? 'tag-vip' : '') + '" style="margin:0;">' + escapeHtml(att.role) + '</span>' +
+            '</div>' +
+            '<div class="verify-name">' + escapeHtml(att.name) + '</div>' +
+            (att.org ? '<div class="small muted">' + escapeHtml(att.org) + '</div>' : '') +
+            '<div class="verify-tc-box">' +
+              '<span class="small" style="font-weight:700; color:#475569;">FİZİKİ KİMLİK İLE EŞLEŞTİR (TC)</span>' +
+              '<span class="verify-tc-val">' + escapeHtml(att.maskedTc) + '</span>' +
+            '</div>' +
+            '<div class="small muted">Kart: <strong>' + escapeHtml(cardLabel) + '</strong></div>' +
+            '<div class="result-actions">' +
+              '<button type="button" class="btn btn-amber btn-lg" onclick="window.__datumActions.gateYellow(\'' + escapeHtml(att.token) + '\')">✓ Kimlik Eşleşti — Kampüse Al (Sarı)</button>' +
+              '<button type="button" class="btn btn-red btn-sm" onclick="window.__datumActions.gateReject(\'' + escapeHtml(att.token) + '\')">✕ Kimlik Uyuşmuyor (Reddet &amp; Kaydet)</button>' +
+            '</div>' +
+          '</div>';
+      }
+
+      function renderBuildingResult(token, modeOverride) {
+        var box = document.getElementById('buildingResultCard');
+        if (!token) {
+          box.innerHTML = '<div class="card-title">Yaka Kartı Teslim &amp; Yeşil Onay</div><div class="muted small">Sarı onayı olan katılımcının QR\'ını okutun.</div>';
+          return;
+        }
+
+        var att = state.attendees[token];
+        if (!att) {
+          playTone('err');
+          box.innerHTML =
+            '<div class="result-box state-red">' +
+              '<span class="result-status-tag tag-red">KAYITLI DEĞİL / GEÇERSİZ QR</span>' +
+              '<div class="verify-name">Listede Bulunamadı</div>' +
+              '<p class="small">Kod: <strong class="mono">' + escapeHtml(token) + '</strong></p>' +
+            '</div>';
+          return;
+        }
+
+        var d = att[settings.activeDay] || { status: 'pending' };
+        var isVip = ['Konuşmacı', 'Sponsor', 'VIP'].indexOf(att.role) !== -1;
+        var cardDisplay = att.desk.toLocaleUpperCase('tr-TR') + ' · ' + formatCardNo(att.cardNo);
+
+        var badgeBlock = att.badgeDelivered
+          ? '<div class="badge-callout already"><div class="badge-callout-title">Yaka Kartı Durumu</div><div class="badge-callout-main">✓ KARTI DAHA ÖNCE VERİLDİ — DİREKT GEÇİŞ</div><div class="small" style="margin-top:3px;">(' + escapeHtml(cardDisplay) + ')</div></div>'
+          : '<div class="badge-callout deliver"><div class="badge-callout-title">Yaka Kartı Teslim Noktası</div><div class="badge-callout-main">' + escapeHtml(cardDisplay) + '</div></div>';
+
+        if (modeOverride === 'confirmed_green') {
+          box.innerHTML =
+            '<div class="result-box state-green">' +
+              '<span class="result-status-tag tag-green">YEŞİL ONAYLANDI — BİNADA</span>' +
+              '<div class="verify-name">' + escapeHtml(att.name) + '</div>' +
+              badgeBlock +
+              '<div class="small muted">Giriş saati: <strong>' + formatTime(d.buildingAt) + '</strong> · Görevli: ' + escapeHtml(d.buildingBy || '') + '</div>' +
+            '</div>';
+          return;
+        }
+
+        if (d.status === 'green') {
+          playTone('err');
+          addLog('MÜKERRER QR DENEMESİ (BİNA)', att, 'Zaten binada (Yeşil) olan QR tekrar okutuldu.', true);
+          renderAuditLog();
+          box.innerHTML =
+            '<div class="result-box state-red">' +
+              '<span class="result-status-tag tag-red">ZATEN BİNADA (YEŞİL)</span>' +
+              '<div class="verify-name">' + escapeHtml(att.name) + '</div>' +
+              badgeBlock +
+              '<p class="small" style="color:#991b1b; font-weight:700;">Bu katılımcı saat <strong>' + formatTime(d.buildingAt) + '</strong>\'de (' + escapeHtml(d.buildingBy || 'Görevli') + ') zaten binaya giriş yaptı.</p>' +
+            '</div>';
+          return;
+        }
+
+        if (d.status === 'pending') {
+          playTone('err');
+          box.innerHTML =
+            '<div class="result-box state-warn">' +
+              '<span class="result-status-tag tag-red">GÜVENLİK UYARISI: DIŞ KAPI (SARI) KAYDI YOK!</span>' +
+              '<div class="verify-name">' + escapeHtml(att.name) + '</div>' +
+              '<div class="verify-tc-box"><span class="small muted">Maskeli TC</span><span class="verify-tc-val">' + escapeHtml(att.maskedTc) + '</span></div>' +
+              badgeBlock +
+              '<p class="small" style="color:#9a3412; font-weight:700; margin-bottom:10px;">Bu kişi dış kapı güvenlik noktasında okutulmamış görünüyor. Lütfen fiziki kimliğini burada kontrol ettikten sonra istisna işlemi yapın.</p>' +
+              '<button type="button" class="btn btn-red btn-lg" onclick="window.__datumActions.buildingGreen(\'' + escapeHtml(att.token) + '\', true)">Kimliği Kontrol Ettim — Sarı + Yeşil İşle (İstisna)</button>' +
+            '</div>';
+          return;
+        }
+
+        // d.status === 'yellow' -> expected happy path!
+        var btnText = att.badgeDelivered
+          ? '✓ Binaya Al — Direkt Geçiş (Yeşil)'
+          : '✓ Binada &amp; Kart Teslim Edildi (Yeşil)';
+
+        box.innerHTML =
+          '<div class="result-box state-green">' +
+            '<div class="flex-between" style="margin-bottom:8px;">' +
+              '<span class="result-status-tag tag-yellow" style="margin:0;">DIŞ KAPIDAN GEÇTİ (' + formatTime(d.gateAt) + ')</span>' +
+              '<span class="result-status-tag ' + (isVip ? 'tag-vip' : '') + '" style="margin:0;">' + escapeHtml(att.role) + '</span>' +
+            '</div>' +
+            '<div class="verify-name">' + escapeHtml(att.name) + '</div>' +
+            (att.org ? '<div class="small muted">' + escapeHtml(att.org) + '</div>' : '') +
+            badgeBlock +
+            '<div class="result-actions">' +
+              '<button type="button" class="btn btn-emerald btn-lg" onclick="window.__datumActions.buildingGreen(\'' + escapeHtml(att.token) + '\', false)">' + btnText + '</button>' +
+            '</div>' +
+          '</div>';
+      }
+
+      /* ---------- Scan Dispatch ---------- */
+      function onQrDecoded(area, rawText) {
+        var token = String(rawText || '').trim();
+        if (!token) return;
+
+        // If someone accidentally scans a full bilet.html?d=... URL instead of token
+        if (token.indexOf('d=') !== -1) {
+          try {
+            var u = new URL(token);
+            var dParam = u.searchParams.get('d');
+            if (dParam) {
+              var decoded = JSON.parse(decodeBase64UrlUtf8(dParam));
+              if (decoded.t) token = decoded.t;
+            }
+          } catch (e) {}
+        }
+
+        var now = Date.now();
+        if (lastScanCooldown.token === token && now - lastScanCooldown.ts < 2500) {
+          return; // Prevent repeated rapid callbacks from camera frame buffer
+        }
+        lastScanCooldown = { token: token, ts: now };
+
+        if (area === 'gate') {
+          renderGateResult(token);
+        } else {
+          var att = state.attendees[token];
+          if (settings.autoGreen && att && (att[settings.activeDay] || {}).status === 'yellow') {
+            markBuildingGreen(token, false);
+          } else {
+            renderBuildingResult(token);
+          }
+        }
+      }
+
+      /* ---------- Camera Scanner (html5-qrcode) ---------- */
+      async function populateCameras(area) {
+        if (typeof Html5Qrcode === 'undefined') return;
+        try {
+          var devices = await Html5Qrcode.getCameras();
+          var sel = document.getElementById(area + 'CamSelect');
+          if (!devices || devices.length === 0) return;
+          sel.innerHTML = '';
+          devices.forEach(function (dev, idx) {
+            var opt = document.createElement('option');
+            opt.value = dev.id;
+            opt.textContent = dev.label || ('Kamera ' + (idx + 1));
+            if (/back|rear|environment|arka/i.test(dev.label || '')) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          if (devices.length > 1) sel.style.display = 'inline-block';
+        } catch (e) {}
+      }
+
+      async function stopScanner(area) {
+        if (scanners[area] && scannerRunning[area]) {
+          try { await scanners[area].stop(); } catch (e) {}
+          scannerRunning[area] = false;
+        }
+        var btn = document.getElementById(area + 'StartCamBtn');
+        if (btn) btn.textContent = 'Kamerayı Başlat';
+      }
+
+      window.toggleScanner = async function (area) {
+        if (scannerRunning[area]) {
+          await stopScanner(area);
+          return;
+        }
+        if (typeof Html5Qrcode === 'undefined') {
+          toast('Kamera QR kütüphanesi yüklenemedi (internet bağlantısı veya HTTPS gerekir). Manuel arama kullanabilirsiniz.', 'err');
+          return;
+        }
+
+        // Stop other tab's scanner to free camera hardware
+        var other = area === 'gate' ? 'building' : 'gate';
+        await stopScanner(other);
+
+        var readerId = area + 'Reader';
+        if (!scanners[area]) {
+          scanners[area] = new Html5Qrcode(readerId);
+        }
+
+        var sel = document.getElementById(area + 'CamSelect');
+        if (sel.options.length === 0) await populateCameras(area);
+
+        var camConfig = sel.value ? sel.value : { facingMode: 'environment' };
+        var btn = document.getElementById(area + 'StartCamBtn');
+        btn.textContent = 'Kamerayı Durdur';
+
+        try {
+          await scanners[area].start(
+            camConfig,
+            { fps: 12, qrbox: { width: 220, height: 220 }, aspectRatio: 1.0 },
+            function (decodedText) { onQrDecoded(area, decodedText); },
+            function () {}
+          );
+          scannerRunning[area] = true;
+        } catch (err) {
+          btn.textContent = 'Kamerayı Başlat';
+          scannerRunning[area] = false;
+          toast('Kamera açılamadı (' + (err.message || err) + '). HTTPS veya izinleri kontrol edin; aşağıdan manuel arayabilirsiniz.', 'err');
+        }
+      };
+
+      window.restartScannerIfRunning = async function (area) {
+        if (scannerRunning[area]) {
+          await stopScanner(area);
+          await window.toggleScanner(area);
+        }
+      };
+
+      /* ---------- Manual Search ---------- */
+      window.handleSearchInput = function (area) {
+        var inp = document.getElementById(area + 'SearchInput');
+        var listBox = document.getElementById(area + 'SearchResults');
+        var q = normalizeTR(inp.value).replace(/^#/, '');
+        if (!q || q.length < 2) {
+          listBox.style.display = 'none';
+          listBox.innerHTML = '';
+          return;
+        }
+
+        var matches = Object.keys(state.attendees)
+          .map(function (k) { return state.attendees[k]; })
+          .filter(function (a) {
+            var cardStr = String(a.cardNo || '').padStart(4, '0');
+            return normalizeTR(a.name).indexOf(q) !== -1 ||
+              cardStr.indexOf(q) !== -1 ||
+              normalizeTR(a.token).indexOf(q) !== -1 ||
+              (a.maskedTc && a.maskedTc.slice(-4).indexOf(q) !== -1);
+          })
+          .slice(0, 12);
+
+        if (matches.length === 0) {
+          listBox.innerHTML = '<div class="search-item muted small">Eşleşen katılımcı bulunamadı.</div>';
+          listBox.style.display = 'block';
+          return;
+        }
+
+        listBox.innerHTML = matches.map(function (a) {
+          var st = (a[settings.activeDay] || {}).status || 'pending';
+          var stTag = st === 'green' ? 'tag-green' : (st === 'yellow' ? 'tag-yellow' : 'tag-pending');
+          var stTxt = st === 'green' ? 'Yeşil' : (st === 'yellow' ? 'Sarı' : 'Bekliyor');
+          return '<div class="search-item" onclick="window.__datumActions.pickSearch(\'' + area + '\', \'' + escapeHtml(a.token) + '\')">' +
+            '<div><strong>' + escapeHtml(a.name) + '</strong><div class="small muted">' + escapeHtml(a.desk) + ' ' + formatCardNo(a.cardNo) + ' · ' + escapeHtml(a.maskedTc) + '</div></div>' +
+            '<span class="result-status-tag ' + stTag + '" style="margin:0;">' + stTxt + '</span>' +
+          '</div>';
+        }).join('');
+        listBox.style.display = 'block';
+      };
+
+      /* ---------- Render Stats, Radar, Desks, Table, Logs ---------- */
+      function computeDayStats() {
+        var arr = Object.keys(state.attendees).map(function (k) { return state.attendees[k]; });
+        var total = arr.length;
+        var yellow = 0;
+        var green = 0;
+        var pending = 0;
+        var badgeDelivered = 0;
+        var yellowList = [];
+        var overAlertCount = 0;
+
+        arr.forEach(function (a) {
+          if (a.badgeDelivered) badgeDelivered++;
+          var d = a[settings.activeDay] || { status: 'pending' };
+          if (d.status === 'yellow') {
+            yellow++;
+            yellowList.push(a);
+            if (minutesSince(d.gateAt) >= settings.alertMinutes) overAlertCount++;
+          } else if (d.status === 'green') {
+            green++;
+          } else {
+            pending++;
+          }
+        });
+
+        var recentAnomalies = state.logs.filter(function (l) {
+          return l.anomaly && l.day === settings.activeDay;
+        }).length;
+
+        return {
+          all: arr,
+          total: total,
+          yellow: yellow,
+          green: green,
+          pending: pending,
+          badgeDelivered: badgeDelivered,
+          yellowList: yellowList,
+          overAlertCount: overAlertCount,
+          recentAnomalies: recentAnomalies
+        };
+      }
+
+      function renderRecentLists() {
+        var gateLogs = state.logs.filter(function (l) {
+          return l.day === settings.activeDay && (l.type.indexOf('DIŞ KAPI') !== -1 || l.type.indexOf('KİMLİK') !== -1);
+        }).slice(0, 5);
+        var bldLogs = state.logs.filter(function (l) {
+          return l.day === settings.activeDay && (l.type.indexOf('BİNA') !== -1 || l.type.indexOf('İSTİSNA') !== -1);
+        }).slice(0, 5);
+
+        function renderRows(items) {
+          if (items.length === 0) return '<div class="small muted">Bu gün için henüz işlem yapılmadı.</div>';
+          return items.map(function (l) {
+            var cls = l.anomaly ? 'c-red' : (l.type.indexOf('YEŞİL') !== -1 ? 'c-emerald' : 'c-amber');
+            return '<div class="recent-row">' +
+              '<div><strong>' + escapeHtml(l.name) + '</strong> <span class="small muted">(' + escapeHtml(l.staff) + ')</span></div>' +
+              '<div class="small ' + cls + '" style="font-weight:700;">' + formatTime(l.ts) + '</div>' +
+            '</div>';
+          }).join('');
+        }
+
+        document.getElementById('gateRecentList').innerHTML = renderRows(gateLogs);
+        document.getElementById('buildingRecentList').innerHTML = renderRows(bldLogs);
+      }
+
+      function renderDashboard() {
+        var s = computeDayStats();
+
+        // Top mini stats
+        document.getElementById('gateStatYellow').textContent = s.yellow;
+        document.getElementById('gateStatGreen').textContent = s.green;
+        document.getElementById('gateStatPending').textContent = s.pending;
+        document.getElementById('bldStatYellow').textContent = s.yellow;
+        document.getElementById('bldStatGreen').textContent = s.green;
+        document.getElementById('bldStatBadge').textContent = s.badgeDelivered;
+
+        // Coordinator KPIs
+        document.getElementById('kpiTotal').textContent = s.total;
+        document.getElementById('kpiBadgeSub').textContent = s.badgeDelivered + ' / ' + s.total + ' kart teslim edildi';
+        document.getElementById('kpiYellow').textContent = s.yellow;
+        document.getElementById('kpiGreen').textContent = s.green;
+        var pct = s.total ? Math.round((s.green / s.total) * 100) : 0;
+        document.getElementById('kpiGreenPct').textContent = '%' + pct + ' bina içi katılım';
+        document.getElementById('kpiAlerts').textContent = s.overAlertCount + s.recentAnomalies;
+        document.getElementById('kpiAlertSub').textContent = s.overAlertCount + ' geciken sarı · ' + s.recentAnomalies + ' güvenlik uyarısı';
+
+        // Yellow Radar
+        var radarBody = document.getElementById('yellowRadarBody');
+        s.yellowList.sort(function (a, b) {
+          var ta = (a[settings.activeDay] || {}).gateAt || '';
+          var tb = (b[settings.activeDay] || {}).gateAt || '';
+          return ta.localeCompare(tb); // Oldest first
+        });
+
+        if (s.yellowList.length === 0) {
+          radarBody.innerHTML = '<tr><td colspan="6" class="muted">Şu an dış kapıdan geçip binaya girmemiş kimse yok.</td></tr>';
+        } else {
+          radarBody.innerHTML = s.yellowList.map(function (a) {
+            var d = a[settings.activeDay] || {};
+            var mins = minutesSince(d.gateAt);
+            var isOver = mins >= settings.alertMinutes;
+            return '<tr class="' + (isOver ? 'row-alert' : '') + '">' +
+              '<td><strong>' + escapeHtml(a.name) + '</strong><div class="small muted">' + escapeHtml(a.maskedTc) + '</div></td>' +
+              '<td>' + escapeHtml(a.role) + '<div class="small muted">' + escapeHtml(a.org || '—') + '</div></td>' +
+              '<td>' + formatTime(d.gateAt) + '<div class="small muted">' + escapeHtml(d.gateBy || '') + '</div></td>' +
+              '<td>' + (isOver ? '<span class="pulse-badge">' + mins + ' dk (GEÇİKTİ)</span>' : '<span class="small" style="font-weight:700;">' + mins + ' dk</span>') + '</td>' +
+              '<td><strong>' + escapeHtml(a.desk) + '</strong> · ' + formatCardNo(a.cardNo) + '</td>' +
+              '<td class="flex-gap">' +
+                '<button type="button" class="btn btn-emerald btn-sm" onclick="window.__datumActions.buildingGreen(\'' + escapeHtml(a.token) + '\', false)">Binada İşaretle</button>' +
+                '<button type="button" class="btn btn-outline btn-sm" onclick="window.__datumActions.showTicketQr(\'' + escapeHtml(a.token) + '\')">Bilet QR</button>' +
+              '</td>' +
+            '</tr>';
+          }).join('');
+        }
+
+        // Desk Progress Bars
+        var deskMap = {};
+        s.all.forEach(function (a) {
+          var dk = a.desk || 'Masa 1';
+          if (!deskMap[dk]) deskMap[dk] = { total: 0, delivered: 0 };
+          deskMap[dk].total++;
+          if (a.badgeDelivered) deskMap[dk].delivered++;
+        });
+        var deskKeys = Object.keys(deskMap).sort();
+        var deskGrid = document.getElementById('deskProgressGrid');
+        if (deskKeys.length === 0) {
+          deskGrid.innerHTML = '<div class="small muted">Henüz katılımcı yüklenmedi.</div>';
+        } else {
+          deskGrid.innerHTML = deskKeys.map(function (dk) {
+            var item = deskMap[dk];
+            var p = item.total ? Math.round((item.delivered / item.total) * 100) : 0;
+            return '<div class="desk-bar-item">' +
+              '<div class="flex-between"><strong>' + escapeHtml(dk) + '</strong><span class="small muted">' + item.delivered + ' / ' + item.total + ' (%' + p + ')</span></div>' +
+              '<div class="progress-track"><div class="progress-fill" style="width:' + p + '%"></div></div>' +
+            '</div>';
+          }).join('');
+        }
+
+        renderDashboardTable();
+        renderAuditLog();
+      }
+
+      window.setDashFilter = function (f) {
+        dashFilter = f;
+        document.querySelectorAll('.chip[data-filter]').forEach(function (c) {
+          c.classList.toggle('active', c.getAttribute('data-filter') === f);
+        });
+        renderDashboardTable();
+      };
+
+      window.renderDashboardTable = function () {
+        var q = normalizeTR(document.getElementById('dashSearchInput').value).replace(/^#/, '');
+        var rows = Object.keys(state.attendees).map(function (k) { return state.attendees[k]; });
+        rows.sort(function (a, b) { return (a.cardNo || 0) - (b.cardNo || 0); });
+
+        var filtered = rows.filter(function (a) {
+          var d = a[settings.activeDay] || { status: 'pending' };
+          if (dashFilter === 'yellow' && d.status !== 'yellow') return false;
+          if (dashFilter === 'green' && d.status !== 'green') return false;
+          if (dashFilter === 'pending' && d.status !== 'pending') return false;
+          if (dashFilter === 'nobadge' && a.badgeDelivered) return false;
+          if (dashFilter === 'vip' && ['Konuşmacı', 'Sponsor', 'VIP'].indexOf(a.role) === -1) return false;
+
+          if (!q) return true;
+          var cardStr = String(a.cardNo || '').padStart(4, '0');
+          return normalizeTR(a.name).indexOf(q) !== -1 ||
+            normalizeTR(a.org).indexOf(q) !== -1 ||
+            cardStr.indexOf(q) !== -1 ||
+            normalizeTR(a.token).indexOf(q) !== -1;
+        });
+
+        document.getElementById('listCountBadge').textContent = filtered.length + ' kişi gösteriliyor';
+
+        var tbody = document.getElementById('dashTableBody');
+        if (filtered.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="muted">Eşleşen katılımcı bulunamadı.</td></tr>';
+          return;
+        }
+
+        function dayBadge(dayObj) {
+          var st = (dayObj && dayObj.status) || 'pending';
+          if (st === 'green') return '<span class="result-status-tag tag-green" style="margin:0;">Yeşil · ' + formatTime(dayObj.buildingAt) + '</span>';
+          if (st === 'yellow') return '<span class="result-status-tag tag-yellow" style="margin:0;">Sarı · ' + formatTime(dayObj.gateAt) + '</span>';
+          return '<span class="result-status-tag tag-pending" style="margin:0;">Bekliyor</span>';
+        }
+
+        tbody.innerHTML = filtered.slice(0, 250).map(function (a) {
+          var dActive = a[settings.activeDay] || { status: 'pending' };
+          var isVip = ['Konuşmacı', 'Sponsor', 'VIP'].indexOf(a.role) !== -1;
+          var quickBtn = dActive.status === 'pending'
+            ? '<button type="button" class="btn btn-amber btn-sm" onclick="window.__datumActions.gateYellow(\'' + escapeHtml(a.token) + '\')">Sarı Yap</button>'
+            : (dActive.status === 'yellow'
+              ? '<button type="button" class="btn btn-emerald btn-sm" onclick="window.__datumActions.buildingGreen(\'' + escapeHtml(a.token) + '\', false)">Yeşil Yap</button>'
+              : '');
+
+          return '<tr>' +
+            '<td><strong>' + escapeHtml(a.desk) + '</strong><div class="mono small">' + formatCardNo(a.cardNo) + '</div></td>' +
+            '<td><strong>' + escapeHtml(a.name) + '</strong><div class="small muted">' + escapeHtml(a.maskedTc) + (a.org ? ' · ' + escapeHtml(a.org) : '') + '</div></td>' +
+            '<td><span class="result-status-tag ' + (isVip ? 'tag-vip' : 'tag-pending') + '" style="margin:0;">' + escapeHtml(a.role) + '</span></td>' +
+            '<td>' + dayBadge(a.day1) + '</td>' +
+            '<td>' + dayBadge(a.day2) + '</td>' +
+            '<td>' + (a.badgeDelivered ? '<span class="c-emerald small" style="font-weight:800;">✓ Teslim</span>' : '<span class="muted small">Bekliyor</span>') + '</td>' +
+            '<td class="flex-gap">' +
+              quickBtn +
+              '<button type="button" class="btn btn-outline btn-sm" onclick="window.__datumActions.showTicketQr(\'' + escapeHtml(a.token) + '\')">Bilet QR</button>' +
+            '</td>' +
+          '</tr>';
+        }).join('');
+      };
+
+      window.renderAuditLog = function () {
+        var onlyAnom = document.getElementById('anomalyOnlyToggle').checked;
+        var list = state.logs.filter(function (l) { return !onlyAnom || l.anomaly; }).slice(0, 100);
+        var tbody = document.getElementById('auditLogBody');
+        if (list.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="muted">Gösterilecek günlük kaydı yok.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = list.map(function (l) {
+          return '<tr class="' + (l.anomaly ? 'row-alert' : '') + '">' +
+            '<td class="mono small">' + formatTime(l.ts) + '</td>' +
+            '<td class="small">' + (l.day === 'day2' ? '2. Gün' : '1. Gün') + '</td>' +
+            '<td><span class="result-status-tag ' + (l.anomaly ? 'tag-red' : 'tag-pending') + '" style="margin:0;">' + escapeHtml(l.type) + '</span></td>' +
+            '<td><strong>' + escapeHtml(l.name) + '</strong></td>' +
+            '<td class="small">' + escapeHtml(l.detail) + '</td>' +
+            '<td class="small muted">' + escapeHtml(l.staff) + '</td>' +
+          '</tr>';
+        }).join('');
+      };
+
+      function renderAll() {
+        renderRecentLists();
+        renderDashboard();
+      }
+
+      /* ---------- CSV Parsing, Validation & Balanced Desk Assignment ---------- */
+      function detectDelimiter(headerLine) {
+        var semi = (headerLine.match(/;/g) || []).length;
+        var comma = (headerLine.match(/,/g) || []).length;
+        return semi >= comma ? ';' : ',';
+      }
+
+      function parseCSV(text) {
+        var clean = String(text || '').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        var lines = clean.split('\n').filter(function (ln) { return ln.trim().length > 0; });
+        if (lines.length === 0) return [];
+        var delim = detectDelimiter(lines[0]);
+
+        return lines.map(function (line) {
+          var row = [];
+          var cur = '';
+          var inQuotes = false;
+          for (var i = 0; i < line.length; i++) {
+            var ch = line.charAt(i);
+            if (inQuotes) {
+              if (ch === '"' && line.charAt(i + 1) === '"') {
+                cur += '"';
+                i++;
+              } else if (ch === '"') {
+                inQuotes = false;
+              } else {
+                cur += ch;
+              }
+            } else {
+              if (ch === '"') {
+                inQuotes = true;
+              } else if (ch === delim) {
+                row.push(cur.trim());
+                cur = '';
+              } else {
+                cur += ch;
+              }
+            }
+          }
+          row.push(cur.trim());
+          return row;
+        });
+      }
+
+      function mapColumnIndex(headers, patterns, fallbackIdx) {
+        for (var i = 0; i < headers.length; i++) {
+          var h = normalizeTR(headers[i]);
+          for (var p = 0; p < patterns.length; p++) {
+            if (h.indexOf(patterns[p]) !== -1) return i;
+          }
+        }
+        return fallbackIdx;
+      }
+
+      function normalizeRole(raw) {
+        var r = normalizeTR(raw);
+        if (r.indexOf('konusmaci') !== -1 || r.indexOf('speaker') !== -1) return 'Konuşmacı';
+        if (r.indexOf('sponsor') !== -1) return 'Sponsor';
+        if (r.indexOf('vip') !== -1 || r.indexOf('protokol') !== -1) return 'VIP';
+        return 'Katılımcı';
+      }
+
+      window.handleCsvFileUpload = function (ev) {
+        var file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          document.getElementById('csvPasteInput').value = e.target.result || '';
+          window.previewCsvImport();
+        };
+        reader.readAsText(file, 'UTF-8');
+      };
+
+      window.previewCsvImport = async function () {
+        var raw = document.getElementById('csvPasteInput').value;
+        var rows = parseCSV(raw);
+        if (rows.length < 2) {
+          toast('En az 1 başlık satırı ve 1 katılımcı satırı gerekli.', 'warn');
+          return;
+        }
+
+        var headers = rows[0];
+        var idxFullName = mapColumnIndex(headers, ['ad soyad', 'isim soyisim', 'full name'], -1);
+        var idxFirstName = -1;
+        var idxLastName = -1;
+        if (idxFullName === -1) {
+          for (var hIdx = 0; hIdx < headers.length; hIdx++) {
+            var hn = normalizeTR(headers[hIdx]);
+            if (idxFirstName === -1 && (hn === 'ad' || hn === 'adi' || hn === 'isim' || hn.indexOf('first') !== -1)) {
+              idxFirstName = hIdx;
+            } else if (idxLastName === -1 && (hn === 'soyad' || hn === 'soyadi' || hn.indexOf('last') !== -1)) {
+              idxLastName = hIdx;
+            }
+          }
+          if (idxFirstName === -1) idxFullName = mapColumnIndex(headers, ['ad', 'isim', 'name'], 0);
+        }
+
+        var idxTc = mapColumnIndex(headers, ['t.c. kimlik', 'tc kimlik', 'tckn', 'kimlik no', 'tc'], 1);
+        var idxEmail = mapColumnIndex(headers, ['posta', 'mail', 'email'], 2);
+        var idxOrg = mapColumnIndex(headers, ['kurum', 'universite', 'okul', 'sirket', 'org'], 3);
+        var idxRole = mapColumnIndex(headers, ['rol', 'katilim sekli', 'tip', 'role'], 4);
+        var idxTcStatus = mapColumnIndex(headers, ['tc kontrol durumu', 'kontrol durumu'], -1);
+        var idxToken = mapColumnIndex(headers, ['qr token', 'token'], -1);
+        var idxDesk = mapColumnIndex(headers, ['masa', 'desk'], -1);
+        var idxCardNo = mapColumnIndex(headers, ['kart no', 'kart', 'card'], -1);
+
+        var seenTcRow = {};
+        var invalidTcCount = 0;
+        var dupTcCount = 0;
+        var foreignCount = 0;
+        var validRows = [];
+
+        for (var i = 1; i < rows.length; i++) {
+          var r = rows[i];
+          var name = idxFullName !== -1
+            ? (r[idxFullName] || '').trim()
+            : ((r[idxFirstName] || '').trim() + ' ' + (idxLastName !== -1 ? (r[idxLastName] || '').trim() : '')).trim();
+          var rawTcCell = (r[idxTc] || '').trim();
+          var email = (r[idxEmail] || '').trim();
+          var org = (r[idxOrg] || '').trim();
+          var role = normalizeRole(r[idxRole] || 'Katılımcı');
+          var tcStatusCell = idxTcStatus !== -1 ? normalizeTR(r[idxTcStatus] || '') : '';
+          var existingToken = idxToken !== -1 ? (r[idxToken] || '').trim() : '';
+          var existingDesk = idxDesk !== -1 ? (r[idxDesk] || '').trim() : '';
+          var rawCardDigits = idxCardNo !== -1 ? String(r[idxCardNo] || '').replace(/\D/g, '') : '';
+          var existingCardNo = rawCardDigits ? parseInt(rawCardDigits, 10) : 0;
+
+          if (!name) continue;
+          var tcRes;
+          if (tcStatusCell.indexOf('pasaport') !== -1 && /^[A-Z0-9]{5,20}$/i.test(rawTcCell) && /[0-9]/.test(rawTcCell)) {
+            tcRes = { valid: true, code: 'OK', reason: 'Geçerli (Pasaport)', isForeign: true, cleanTc: rawTcCell.toUpperCase() };
+          } else {
+            tcRes = validateTCDetailed(rawTcCell);
+          }
+
+          var cleanTc = tcRes.cleanTc;
+          var dupFirstRow = (tcRes.valid && seenTcRow[cleanTc]) ? seenTcRow[cleanTc] : null;
+          var isDup = !!dupFirstRow;
+
+          if (!tcRes.valid) invalidTcCount++;
+          else if (tcRes.isForeign) foreignCount++;
+          if (isDup) dupTcCount++;
+          if (tcRes.valid && !seenTcRow[cleanTc]) seenTcRow[cleanTc] = i + 1;
+
+          validRows.push({
+            rowNum: i + 1,
+            name: name,
+            rawTc: cleanTc,
+            maskedTc: tcRes.valid ? maskTC(cleanTc) : maskTC(cleanTc.replace(/\D/g, '')),
+            tcHash: await hashTC(cleanTc || name + i),
+            email: email,
+            org: org,
+            role: role,
+            existingToken: existingToken,
+            existingDesk: existingDesk,
+            existingCardNo: existingCardNo,
+            tcOk: tcRes.valid,
+            tcCode: tcRes.code,
+            tcReason: tcRes.reason,
+            isForeign: tcRes.isForeign,
+            isDup: isDup,
+            dupFirstRow: dupFirstRow
+          });
+        }
+
+        pendingImportData = validRows;
+
+        var issueRows = validRows.filter(function (x) { return !x.tcOk || x.isDup; });
+        var validCleanCount = validRows.length - issueRows.length;
+
+        var issueTableHtml = '';
+        if (issueRows.length > 0) {
+          var shown = issueRows.slice(0, 40).map(function (x) {
+            var why = !x.tcOk ? x.tcReason : ('Mükerrer TC (İlk satır: #' + x.dupFirstRow + ')');
+            return '<tr class="row-alert">' +
+              '<td class="mono small">#' + x.rowNum + '</td>' +
+              '<td><strong>' + escapeHtml(x.name) + '</strong></td>' +
+              '<td class="mono small">' + escapeHtml(x.rawTc || '(boş)') + '</td>' +
+              '<td class="small c-red" style="font-weight:700;">' + escapeHtml(why) + '</td>' +
+            '</tr>';
+          }).join('');
+          issueTableHtml =
+            '<div class="table-wrap" style="max-height:220px; overflow-y:auto; margin-bottom:10px;">' +
+              '<table><thead><tr><th>Satır</th><th>Ad Soyad</th><th>Girilen TC</th><th>Tespit Edilen Sorun</th></tr></thead>' +
+              '<tbody>' + shown + '</tbody></table>' +
+            '</div>' +
+            (issueRows.length > 40 ? '<div class="small muted" style="margin-bottom:8px;">İlk 40 sorunlu kayıt gösteriliyor (toplam ' + issueRows.length + '). Tamamını CSV olarak indirebilirsiniz.</div>' : '');
+        }
+
+        var box = document.getElementById('csvPreviewBox');
+        box.style.display = 'block';
+        box.innerHTML =
+          '<div class="alert-banner ' + (issueRows.length > 0 ? 'alert-warn' : 'alert-ok') + '">' +
+            '<strong>Önizleme: ' + validRows.length + ' kayıt tarandı.</strong><br>' +
+            'Geçerli TC: <strong>' + validCleanCount + '</strong>' +
+            (foreignCount > 0 ? ' (Yabancı Kimlik: <strong>' + foreignCount + '</strong>)' : '') +
+            ' · Hatalı TC: <strong>' + invalidTcCount + '</strong> · Mükerrer TC: <strong>' + dupTcCount + '</strong>' +
+          '</div>' +
+          issueTableHtml +
+          (issueRows.length > 0
+            ? '<label class="toggle-switch" style="margin-bottom:10px;"><input type="checkbox" id="skipInvalidTcCheckbox" checked /><span>Hatalı veya mükerrer TC kayıtlarını sisteme aktarma (yalnızca ' + validCleanCount + ' geçerli kaydı al)</span></label>'
+            : '') +
+          '<div class="flex-gap" style="margin-bottom:10px;">' +
+            '<button type="button" class="btn btn-dark btn-sm" onclick="window.__datumActions.exportTuikOfficial()">TÜİK Resmi Liste İndir (Açık TC\'li CSV)</button>' +
+            (issueRows.length > 0 ? '<button type="button" class="btn btn-red btn-sm" onclick="window.__datumActions.exportInvalidRows()">Hatalı/Mükerrer Kayıtları İndir (' + issueRows.length + ')</button>' : '') +
+            '<button type="button" class="btn btn-emerald" onclick="window.__datumActions.commitCsvImport()">Sisteme Aktar (Maskeli Kaydet &amp; Masa Ata)</button>' +
+          '</div>' +
+          '<div class="small muted">Önce <strong>TÜİK Resmi Liste</strong>yi indirmeniz önerilir; sisteme aktarıldıktan sonra açık TC\'ler bellekten silinir.</div>';
+      };
+
+      function buildBiletUrl(att) {
+        var base = (settings.biletBaseUrl || defaultBiletUrl()).trim();
+        var payload = {
+          t: att.token,
+          n: att.name,
+          m: att.maskedTc,
+          r: att.role,
+          d: att.desk,
+          c: att.cardNo,
+          o: att.org || ''
+        };
+        var encoded = encodeBase64UrlUtf8(JSON.stringify(payload));
+        var sep = base.indexOf('?') !== -1 ? '&' : '?';
+        return base + sep + 'd=' + encoded;
+      }
+
+      function commitCsvImport() {
+        if (!pendingImportData || pendingImportData.length === 0) return;
+        var skipInvalidEl = document.getElementById('skipInvalidTcCheckbox');
+        var skipInvalid = skipInvalidEl ? skipInvalidEl.checked : false;
+        var sourceRows = skipInvalid
+          ? pendingImportData.filter(function (r) { return r.tcOk && !r.isDup; })
+          : pendingImportData;
+
+        if (sourceRows.length === 0) {
+          toast('Aktarılacak geçerli TC kaydı bulunamadı.', 'err');
+          return;
+        }
+
+        var deskCount = Math.max(1, Math.min(12, parseInt(document.getElementById('deskCountInput').value, 10) || 4));
+        settings.deskCount = deskCount;
+        saveLocalSettings();
+
+        var existingCount = Object.keys(state.attendees).length;
+        if (existingCount > 0 && !confirm('Mevcut ' + existingCount + ' katılımcının yerine ' + sourceRows.length + ' yeni kayıt yüklensin mi?')) {
+          return;
+        }
+
+        var maxExistingCard = 0;
+        sourceRows.forEach(function (r) {
+          if (r.existingCardNo > maxExistingCard) maxExistingCard = r.existingCardNo;
+        });
+
+        // Separate regular vs VIP/Speaker/Sponsor for balanced desk assignment
+        var regulars = sourceRows.filter(function (r) { return r.role === 'Katılımcı'; });
+        var vips = sourceRows.filter(function (r) { return r.role !== 'Katılımcı'; });
+        var perDesk = Math.max(1, Math.ceil(regulars.length / deskCount));
+
+        var newMap = {};
+        var usedCards = {};
+        var nextCardCounter = maxExistingCard + 1;
+
+        function claimCardNo(preferred) {
+          if (preferred && preferred > 0 && !usedCards[preferred]) {
+            usedCards[preferred] = true;
+            return preferred;
+          }
+          while (usedCards[nextCardCounter]) nextCardCounter++;
+          usedCards[nextCardCounter] = true;
+          return nextCardCounter++;
+        }
+
+        function claimToken(preferred) {
+          if (preferred && !newMap[preferred]) return preferred;
+          return generateToken(newMap);
+        }
+
+        regulars.forEach(function (r, idx) {
+          var deskIdx = Math.min(deskCount, Math.floor(idx / perDesk) + 1);
+          var tok = claimToken(r.existingToken);
+          var card = claimCardNo(r.existingCardNo);
+          newMap[tok] = {
+            token: tok,
+            name: r.name,
+            maskedTc: r.maskedTc,
+            tcHash: r.tcHash,
+            email: r.email,
+            org: r.org,
+            role: r.role,
+            desk: r.existingDesk || ('Masa ' + deskIdx),
+            cardNo: card,
+            badgeDelivered: false,
+            badgeDeliveredAt: null,
+            badgeDeliveredBy: null,
+            day1: { status: 'pending', gateAt: null, gateBy: null, buildingAt: null, buildingBy: null, anomaly: null },
+            day2: { status: 'pending', gateAt: null, gateBy: null, buildingAt: null, buildingBy: null, anomaly: null }
+          };
+        });
+
+        vips.forEach(function (r) {
+          var tok = claimToken(r.existingToken);
+          var card = claimCardNo(r.existingCardNo);
+          newMap[tok] = {
+            token: tok,
+            name: r.name,
+            maskedTc: r.maskedTc,
+            tcHash: r.tcHash,
+            email: r.email,
+            org: r.org,
+            role: r.role,
+            desk: r.existingDesk || 'VIP Masası',
+            cardNo: card,
+            badgeDelivered: false,
+            badgeDeliveredAt: null,
+            badgeDeliveredBy: null,
+            day1: { status: 'pending', gateAt: null, gateBy: null, buildingAt: null, buildingBy: null, anomaly: null },
+            day2: { status: 'pending', gateAt: null, gateBy: null, buildingAt: null, buildingBy: null, anomaly: null }
+          };
+        });
+
+        state.attendees = newMap;
+        state.logs = [];
+        saveLocalState();
+        pendingImportData = null; // Clear raw TCs from memory!
+        document.getElementById('csvPreviewBox').style.display = 'none';
+        document.getElementById('csvPasteInput').value = '';
+        renderAll();
+        toast(Object.keys(newMap).length + ' katılımcı maskeli olarak aktarıldı!', 'ok');
+      }
+
+      /* ---------- Exports (UTF-8 BOM) ---------- */
+      function csvCell(val) {
+        var s = String(val === null || val === undefined ? '' : val);
+        if (s.indexOf('"') !== -1 || s.indexOf(';') !== -1 || s.indexOf(',') !== -1 || s.indexOf('\n') !== -1) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }
+
+      function downloadCsv(filename, headers, rows) {
+        var lines = [headers.map(csvCell).join(';')];
+        rows.forEach(function (r) { lines.push(r.map(csvCell).join(';')); });
+        var bom = '\uFEFF';
+        var blob = new Blob([bom + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      }
+
+      function exportTuikOfficial() {
+        if (!pendingImportData || pendingImportData.length === 0) return;
+        var rows = pendingImportData.map(function (r, idx) {
+          var statusText = r.tcOk ? (r.isDup ? 'Mükerrer (İlk Satır: #' + r.dupFirstRow + ')' : r.tcReason) : ('HATALI: ' + r.tcReason);
+          return [idx + 1, r.name, r.rawTc, r.org, r.role, statusText];
+        });
+        downloadCsv('DATUM-TUIK-Resmi-Liste.csv', ['Sıra', 'Ad Soyad', 'TC Kimlik No', 'Kurum', 'Rol', 'TC Durumu'], rows);
+        toast('TÜİK Resmi Liste indirildi.', 'ok');
+      }
+
+      function exportInvalidRows() {
+        if (!pendingImportData || pendingImportData.length === 0) return;
+        var issues = pendingImportData.filter(function (r) { return !r.tcOk || r.isDup; });
+        if (issues.length === 0) { toast('Hatalı veya mükerrer kayıt yok.', 'ok'); return; }
+        var rows = issues.map(function (r) {
+          var why = !r.tcOk ? r.tcReason : ('Mükerrer TC (İlk satır: #' + r.dupFirstRow + ')');
+          return [r.rowNum, r.name, r.rawTc, r.email, r.org, why];
+        });
+        downloadCsv('DATUM-Hatali-TC-Kayitlari.csv', ['Satır', 'Ad Soyad', 'Girilen TC', 'E-posta', 'Kurum', 'Sorun'], rows);
+        toast('Hatalı/mükerrer kayıtlar indirildi.', 'ok');
+      }
+
+      window.exportPrintBadgesCsv = function () {
+        var list = Object.keys(state.attendees).map(function (k) { return state.attendees[k]; });
+        if (list.length === 0) { toast('Liste boş.', 'warn'); return; }
+        list.sort(function (a, b) { return (a.cardNo || 0) - (b.cardNo || 0); });
+        var rows = list.map(function (a) {
+          return [formatCardNo(a.cardNo), a.desk, a.name, a.org, a.role, a.token];
+        });
+        downloadCsv('DATUM-Matbaa-Yaka-Kartlari.csv', ['Kart No', 'Masa', 'Ad Soyad', 'Kurum', 'Rol', 'Token'], rows);
+      };
+
+      window.exportEmailLinksCsv = function () {
+        var list = Object.keys(state.attendees).map(function (k) { return state.attendees[k]; });
+        if (list.length === 0) { toast('Liste boş.', 'warn'); return; }
+        list.sort(function (a, b) { return (a.cardNo || 0) - (b.cardNo || 0); });
+        var rows = list.map(function (a) {
+          return [a.name, a.email, a.role, a.desk, formatCardNo(a.cardNo), a.token, buildBiletUrl(a)];
+        });
+        downloadCsv('DATUM-Mail-Bilet-Linkleri.csv', ['Ad Soyad', 'E-posta', 'Rol', 'Masa', 'Kart No', 'Token', 'Bilet Linki'], rows);
+      };
+
+      window.exportAttendanceReportCsv = function () {
+        var list = Object.keys(state.attendees).map(function (k) { return state.attendees[k]; });
+        if (list.length === 0) { toast('Liste boş.', 'warn'); return; }
+        list.sort(function (a, b) { return (a.cardNo || 0) - (b.cardNo || 0); });
+        var rows = list.map(function (a) {
+          var d1 = a.day1 || {};
+          var d2 = a.day2 || {};
+          return [
+            formatCardNo(a.cardNo), a.desk, a.name, a.maskedTc, a.role,
+            d1.status || 'pending', d1.gateAt || '', d1.buildingAt || '',
+            d2.status || 'pending', d2.gateAt || '', d2.buildingAt || '',
+            a.badgeDelivered ? 'Evet' : 'Hayır'
+          ];
+        });
+        downloadCsv(
+          'DATUM-Katilim-Guvenlik-Raporu.csv',
+          ['Kart No', 'Masa', 'Ad Soyad', 'Maskeli TC', 'Rol', '1.Gün Durum', '1.Gün Dış Kapı', '1.Gün Bina', '2.Gün Durum', '2.Gün Dış Kapı', '2.Gün Bina', 'Kart Teslim'],
+          rows
+        );
+      };
+
+      window.downloadTemplateCsv = function () {
+        var rows = [
+          ['Ayşe Yılmaz', '10000000146', 'ayse.yilmaz@ankara.edu.tr', 'Ankara Üniversitesi İstatistik', 'Katılımcı'],
+          ['Mehmet Kaya', '10000000146', 'mehmet.kaya@gazi.edu.tr', 'Gazi Üniversitesi', 'Katılımcı'],
+          ['Dr. Selin Demir', '10000000146', 'selin@veri.com.tr', 'Veri Analitik A.Ş.', 'Konuşmacı']
+        ];
+        downloadCsv('DATUM-Ornek-Katilimci-Sablonu.csv', ['Ad Soyad', 'TC Kimlik No', 'E-posta', 'Kurum', 'Rol'], rows);
+      };
+
+      window.exportJsonBackup = function () {
+        var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'DATUM-yedek-' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      };
+
+      window.importJsonBackup = function (ev) {
+        var file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            var parsed = JSON.parse(e.target.result);
+            if (!parsed || !parsed.attendees) throw new Error('Geçersiz yedek dosyası');
+            state.attendees = parsed.attendees;
+            state.logs = Array.isArray(parsed.logs) ? parsed.logs : [];
+            saveLocalState();
+            renderAll();
+            toast('JSON yedek geri yüklendi!', 'ok');
+          } catch (err) {
+            toast('Yedek dosyası okunamadı.', 'err');
+          }
+        };
+        reader.readAsText(file, 'UTF-8');
+      };
+
+      /* ---------- Demo Data (25 realistic attendees) ---------- */
+      window.loadDemoData = function () {
+        var names = [
+          ['Çağrı Şahin', 'Ankara Üni. İstatistik', 'Katılımcı'],
+          ['Zeynep Arslan', 'ODTÜ İstatistik', 'Katılımcı'],
+          ['Emre Aydın', 'Hacettepe Veri Bilimi', 'Katılımcı'],
+          ['Elif Öztürk', 'Gazi Üni. Endüstri', 'Katılımcı'],
+          ['Burak Yıldız', 'TÜİK Uzman Yrd.', 'Katılımcı'],
+          ['İrem Çelik', 'Bilkent Bilgisayar', 'Katılımcı'],
+          ['Mert Karahan', 'TOBB ETÜ', 'Katılımcı'],
+          ['Selin Aksoy', 'Ankara Üni. Matematik', 'Katılımcı'],
+          ['Deniz Koç', 'Ege Üni. İstatistik', 'Katılımcı'],
+          ['Oğuzhan Şimşek', 'İTÜ Veri Mühendisliği', 'Katılımcı'],
+          ['Büşra Güneş', 'Yıldız Teknik', 'Katılımcı'],
+          ['Kaan Erdem', 'Ankara Üni. İstatistik', 'Katılımcı'],
+          ['Melis Korkmaz', 'ODTÜ İşletme', 'Katılımcı'],
+          ['Tarık Yılmaz', 'Hacettepe İstatistik', 'Katılımcı'],
+          ['Ece Özdemir', 'Gazi Üni. İstatistik', 'Katılımcı'],
+          ['Yusuf Acar', 'Selçuk Üni.', 'Katılımcı'],
+          ['Sude Polat', 'Ankara Üni.', 'Katılımcı'],
+          ['Furkan Bulut', 'Kırıkkale Üni.', 'Katılımcı'],
+          ['Dilara Kurt', 'Başkent Üni.', 'Katılımcı'],
+          ['Onur Doğan', 'Çankaya Üni.', 'Katılımcı'],
+          ['Prof. Dr. Hakan Tekin', 'ODTÜ', 'Konuşmacı'],
+          ['Ceren Alkan', 'AnalizTech', 'Konuşmacı'],
+          ['Berkay Tan', 'BulutVeri A.Ş.', 'Sponsor'],
+          ['Nihal Özkan', 'DataCorp Türkiye', 'Sponsor'],
+          ['Dr. Serdar Ünal', 'TÜİK Daire Bşk.', 'VIP']
+        ];
+
+        var demoMap = {};
+        var now = Date.now();
+        var deskCount = settings.deskCount || 4;
+        var regularCount = 20;
+        var perDesk = Math.ceil(regularCount / deskCount);
+
+        names.forEach(function (item, idx) {
+          var tok = 'DTM26-DEMO-' + String(1001 + idx);
+          var isVip = item[2] !== 'Katılımcı';
+          var desk = isVip ? 'VIP Masası' : ('Masa ' + Math.min(deskCount, Math.floor(idx / perDesk) + 1));
+          var last2 = String(14 + idx * 3).slice(-2);
+
+          var d1 = { status: 'pending', gateAt: null, gateBy: null, buildingAt: null, buildingBy: null, anomaly: null };
+          var badgeDel = false;
+          var badgeAt = null;
+          var badgeBy = null;
+
+          if (idx < 3) {
+            // Delayed yellow (>14 dk)
+            d1.status = 'yellow';
+            d1.gateAt = new Date(now - (15 + idx * 4) * 60000).toISOString();
+            d1.gateBy = 'Ali (Dış Kapı 1)';
+          } else if (idx < 6) {
+            // Recent yellow (3 dk)
+            d1.status = 'yellow';
+            d1.gateAt = new Date(now - 3 * 60000).toISOString();
+            d1.gateBy = 'Ayşe (Dış Kapı 2)';
+          } else if (idx < 14 || idx === 20 || idx === 22) {
+            // Already Green + badge delivered
+            d1.status = 'green';
+            d1.gateAt = new Date(now - 45 * 60000).toISOString();
+            d1.gateBy = 'Ali (Dış Kapı 1)';
+            d1.buildingAt = new Date(now - 40 * 60000).toISOString();
+            d1.buildingBy = 'Ece (Masa)';
+            badgeDel = true;
+            badgeAt = d1.buildingAt;
+            badgeBy = 'Ece (Masa)';
+          }
+
+          demoMap[tok] = {
+            token: tok,
+            name: item[0],
+            maskedTc: '1' + (idx % 9) + '*******' + last2,
+            tcHash: 'demo_' + idx,
+            email: 'demo' + (idx + 1) + '@datum.org.tr',
+            org: item[1],
+            role: item[2],
+            desk: desk,
+            cardNo: idx + 1,
+            badgeDelivered: badgeDel,
+            badgeDeliveredAt: badgeAt,
+            badgeDeliveredBy: badgeBy,
+            day1: d1,
+            day2: { status: 'pending', gateAt: null, gateBy: null, buildingAt: null, buildingBy: null, anomaly: null }
+          };
+        });
+
+        state.attendees = demoMap;
+        state.logs = [
+          {
+            id: 'log_demo_1',
+            ts: new Date(now - 15 * 60000).toISOString(),
+            day: 'day1',
+            type: 'DIŞ KAPI (SARI)',
+            token: 'DTM26-DEMO-1001',
+            name: 'Çağrı Şahin',
+            detail: 'Kimlik doğrulandı, kampüse alındı.',
+            staff: 'Ali (Dış Kapı 1)',
+            anomaly: false
+          }
+        ];
+        saveLocalState();
+        renderAll();
+        toast('25 kişilik demo verisi yüklendi! Örn: "Çağrı" veya "1007" arayın.', 'ok');
+      };
+
+      window.resetAllData = function () {
+        if (!confirm('Yerel tarayıcıdaki tüm katılımcı ve giriş kayıtları silinecek. Emin misiniz?')) return;
+        state.attendees = {};
+        state.logs = [];
+        saveLocalState();
+        renderGateResult(null);
+        renderBuildingResult(null);
+        renderAll();
+        toast('Tüm yerel veriler sıfırlandı.', 'ok');
+      };
+
+      /* ---------- UI Controls & Modals ---------- */
+      window.switchTab = function (tabName) {
+        document.querySelectorAll('.nav-tab').forEach(function (t) {
+          t.classList.toggle('active', t.getAttribute('data-tab') === tabName);
+        });
+        document.querySelectorAll('.tab-panel').forEach(function (p) {
+          p.classList.toggle('active', p.id === 'tab-' + tabName);
+        });
+        if (tabName !== 'gate') stopScanner('gate');
+        if (tabName !== 'building') stopScanner('building');
+        if (tabName === 'dashboard') renderDashboard();
+      };
+
+      window.setActiveDay = function (dayKey) {
+        settings.activeDay = dayKey;
+        saveLocalSettings();
+        document.querySelectorAll('.day-btn').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-day') === dayKey);
+        });
+        document.getElementById('gateDayTag').textContent = 'Aktif: ' + (dayKey === 'day2' ? '2. Gün' : '1. Gün');
+        renderGateResult(null);
+        renderBuildingResult(null);
+        renderAll();
+        toast((dayKey === 'day2' ? '2. Gün' : '1. Gün') + ' moduna geçildi.', 'ok');
+      };
+
+      window.toggleSound = function () {
+        settings.soundEnabled = !settings.soundEnabled;
+        saveLocalSettings();
+        document.getElementById('soundToggleBtn').textContent = 'Ses: ' + (settings.soundEnabled ? 'Açık' : 'Kapalı');
+      };
+
+      window.updateAlertMinutes = function () {
+        var val = parseInt(document.getElementById('alertMinutesInput').value, 10);
+        settings.alertMinutes = (!isNaN(val) && val >= 1) ? val : 10;
+        saveLocalSettings();
+        renderDashboard();
+      };
+
+      window.openStaffModal = function (allowCancel) {
+        var modal = document.getElementById('staffModal');
+        document.getElementById('modalStaffName').value = staffName || '';
+        document.getElementById('modalStaffPin').value = '';
+        document.getElementById('modalPinErr').style.display = 'none';
+        document.getElementById('modalPinRow').style.display = settings.staffPin ? 'block' : 'none';
+        modal.dataset.allowCancel = allowCancel ? '1' : '0';
+        modal.classList.add('open');
+      };
+
+      window.submitStaffModal = function () {
+        var nm = document.getElementById('modalStaffName').value.trim();
+        if (!nm) {
+          toast('Lütfen adınızı girin.', 'warn');
+          return;
+        }
+        if (settings.staffPin) {
+          var enteredPin = document.getElementById('modalStaffPin').value.trim();
+          if (enteredPin !== settings.staffPin) {
+            document.getElementById('modalPinErr').style.display = 'block';
+            return;
+          }
+        }
+        staffName = nm;
+        try { localStorage.setItem(STAFF_KEY, staffName); } catch (e) {}
+        document.getElementById('staffNameLabel').textContent = staffName;
+        document.getElementById('staffModal').classList.remove('open');
+      };
+
+      function showQrModal(title, sub, urlText, openHref) {
+        document.getElementById('qrModalTitle').textContent = title;
+        document.getElementById('qrModalSub').textContent = sub;
+        document.getElementById('qrModalUrlInput').value = urlText;
+        var openLink = document.getElementById('qrModalOpenLink');
+        if (openHref) {
+          openLink.href = openHref;
+          openLink.style.display = 'inline-flex';
+        } else {
+          openLink.style.display = 'none';
+        }
+
+        var box = document.getElementById('qrModalBox');
+        box.innerHTML = '';
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(box, {
+            text: urlText,
+            width: 210,
+            height: 210,
+            colorDark: '#0f172a',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } else {
+          box.innerHTML = '<div class="small muted">QR kütüphanesi yüklenemedi; aşağıdaki linki kullanabilirsiniz.</div>';
+        }
+        document.getElementById('qrModal').classList.add('open');
+      }
+
+      window.closeQrModal = function () {
+        document.getElementById('qrModal').classList.remove('open');
+      };
+
+      window.copyQrModalUrl = function () {
+        var inp = document.getElementById('qrModalUrlInput');
+        inp.select();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(inp.value).then(function () { toast('Bağlantı kopyalandı!', 'ok'); });
+        } else {
+          document.execCommand('copy');
+          toast('Bağlantı kopyalandı!', 'ok');
+        }
+      };
+
+      window.showStaffShareModal = function () {
+        if (!settings.fbUrl) {
+          toast('Önce Firebase URL girip bağlanın.', 'warn');
+          return;
+        }
+        var cfg = {
+          fbUrl: settings.fbUrl,
+          fbAuth: settings.fbAuth || '',
+          staffPin: settings.staffPin || '',
+          biletBaseUrl: settings.biletBaseUrl || ''
+        };
+        var base = window.location.href.split('#')[0];
+        var shareUrl = base + '#cfg=' + encodeBase64UrlUtf8(JSON.stringify(cfg));
+        showQrModal(
+          'Görevli Cihaz Bağlantı QR\'ı',
+          'Diğer 6–7 görevli bu QR\'ı telefon kamerasıyla okuttuğunda aynı canlı veritabanına otomatik bağlanır.',
+          shareUrl,
+          null
+        );
+      };
+
+      /* ---------- Global Action Bridge for Inline Handlers ---------- */
+      window.__datumActions = {
+        gateYellow: markGateYellow,
+        gateReject: rejectIdMismatch,
+        buildingGreen: markBuildingGreen,
+        exportTuikOfficial: exportTuikOfficial,
+        exportInvalidRows: exportInvalidRows,
+        commitCsvImport: commitCsvImport,
+        pickSearch: function (area, token) {
+          document.getElementById(area + 'SearchResults').style.display = 'none';
+          document.getElementById(area + 'SearchInput').value = '';
+          if (area === 'gate') renderGateResult(token);
+          else renderBuildingResult(token);
+        },
+        showTicketQr: function (token) {
+          var att = state.attendees[token];
+          if (!att) return;
+          var url = buildBiletUrl(att);
+          showQrModal(
+            att.name + ' (' + att.desk + ' ' + formatCardNo(att.cardNo) + ')',
+            'Token: ' + att.token + ' · Kişiye özel 2 günlük bilet bağlantısı',
+            url,
+            url
+          );
+        }
+      };
+
+      /* ---------- Init ---------- */
+      function init() {
+        loadFromStorage();
+
+        // Hydrate inputs
+        document.getElementById('soundToggleBtn').textContent = 'Ses: ' + (settings.soundEnabled ? 'Açık' : 'Kapalı');
+        document.getElementById('autoGreenToggle').checked = !!settings.autoGreen;
+        document.getElementById('alertMinutesInput').value = settings.alertMinutes || 10;
+        document.getElementById('deskCountInput').value = settings.deskCount || 4;
+        document.getElementById('biletBaseInput').value = settings.biletBaseUrl || defaultBiletUrl();
+        document.getElementById('fbUrlInput').value = settings.fbUrl || '';
+        document.getElementById('fbAuthInput').value = settings.fbAuth || '';
+        document.getElementById('staffPinInput').value = settings.staffPin || '';
+
+        window.setActiveDay(settings.activeDay || 'day1');
+        document.getElementById('staffNameLabel').textContent = staffName || 'Seçilmedi';
+
+        if (!staffName) {
+          window.openStaffModal(false);
+        }
+
+        if (settings.fbUrl) {
+          startFirebaseSync();
+        } else {
+          updateSyncBadge();
+        }
+
+        renderAll();
+
+        // Refresh elapsed minutes in Yellow Radar every 15 seconds
+        setInterval(function () {
+          if (document.getElementById('tab-dashboard').classList.contains('active')) {
+            renderDashboard();
+          }
+        }, 15000);
+
+        // Close search dropdown when clicking outside
+        document.addEventListener('click', function (ev) {
+          if (!ev.target.closest('.search-wrap')) {
+            document.getElementById('gateSearchResults').style.display = 'none';
+            document.getElementById('buildingSearchResults').style.display = 'none';
+          }
+        });
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>DATUM — Dijital Giriş Kartı</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --amber: #d97706;
+      --amber-bg: #fef3c7;
+      --emerald: #059669;
+      --emerald-bg: #d1fae5;
+      --vip: #7c3aed;
+      --vip-bg: #f3e8ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: linear-gradient(160deg, #0f172a 0%, #1e1b4b 55%, #0f172a 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      line-height: 1.45;
+    }
+
+    .demo-banner {
+      width: 100%;
+      max-width: 440px;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      text-align: center;
+      display: none;
+    }
+
+    .ticket {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .ticket-header {
+      background: linear-gradient(135deg, #1e293b 0%, #312e81 100%);
+      color: #ffffff;
+      padding: 20px 22px 18px;
+      text-align: center;
+      position: relative;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .brand-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #c7d2fe;
+    }
+
+    .valid-pill {
+      display: inline-block;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      color: #a7f3d0;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .ticket-header h1 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      margin-bottom: 2px;
+    }
+
+    .ticket-header p {
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+
+    .qr-section {
+      padding: 22px 22px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #ffffff;
+      border-bottom: 2px dashed var(--border);
+      position: relative;
+    }
+
+    .qr-box {
+      background: #ffffff;
+      padding: 14px;
+      border-radius: 16px;
+      border: 3px solid #0f172a;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 228px;
+      min-height: 228px;
+    }
+
+    .qr-box img,
+    .qr-box canvas {
+      display: block;
+      max-width: 200px;
+      height: auto;
+    }
+
+    .qr-fallback {
+      text-align: center;
+      padding: 16px;
+      color: #991b1b;
+      font-size: 13px;
+      font-weight: 600;
+      max-width: 200px;
+    }
+
+    .token-pill {
+      margin-top: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #0f172a;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 6px 14px;
+      border-radius: 8px;
+    }
+
+    .brightness-note {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .attendee-section {
+      padding: 18px 22px;
+    }
+
+    .name-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .attendee-name {
+      font-size: 22px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.2;
+      word-break: break-word;
+    }
+
+    .attendee-org {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 3px;
+      font-weight: 500;
+    }
+
+    .role-badge {
+      flex-shrink: 0;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid #c7d2fe;
+    }
+
+    .role-badge.vip {
+      background: var(--vip-bg);
+      color: var(--vip);
+      border-color: #d8b4fe;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .meta-item {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+    }
+
+    .meta-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .meta-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .desk-callout {
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 14px;
+      padding: 14px 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .desk-callout-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #92400e;
+      margin-bottom: 4px;
+    }
+
+    .desk-callout-value {
+      font-size: 24px;
+      font-weight: 900;
+      color: #78350f;
+      letter-spacing: 0.02em;
+    }
+
+    .instructions {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .instructions-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 8px;
+    }
+
+    .instructions ol {
+      padding-left: 18px;
+      font-size: 13px;
+      color: #334155;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .instructions strong {
+      color: #0f172a;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      flex: 1;
+      min-width: 140px;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: #0f172a;
+      color: #ffffff;
+    }
+
+    .screenshot-tip {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--emerald);
+      background: var(--emerald-bg);
+      border: 1px solid #6ee7b7;
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+
+    .ticket-footer {
+      text-align: center;
+      padding: 12px 18px 16px;
+      font-size: 11px;
+      color: #64748b;
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+    }
+
+    .error-card {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      display: none;
+    }
+
+    .error-card h2 {
+      color: #b91c1c;
+      font-size: 20px;
+      margin-bottom: 8px;
+    }
+
+    .error-card p {
+      color: #475569;
+      font-size: 14px;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        padding: 0;
+      }
+      .demo-banner,
+      .actions,
+      .screenshot-tip,
+      .brightness-note {
+        display: none !important;
+      }
+      .ticket {
+        box-shadow: none;
+        border: 2px solid #0f172a;
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="demoBanner" class="demo-banner">
+    Örnek Bilet Önizlemesi — Gerçek etkinlikte her katılımcıya kişiye özel link gönderilir.
+  </div>
+
+  <div id="errorCard" class="error-card">
+    <h2>Geçersiz Giriş Kartı Bağlantısı</h2>
+    <p>Bu bilet bağlantısı bozuk veya eksik görünüyor. Lütfen kayıt e-postanızdaki bağlantıyı tekrar açın ya da bina girişindeki destek masasına başvurun.</p>
+  </div>
+
+  <main id="ticketCard" class="ticket" aria-label="DATUM Dijital Giriş Kartı">
+    <header class="ticket-header">
+      <div class="brand-row">
+        <span class="brand-tag">AFİT · TÜİK EV SAHİPLİĞİNDE</span>
+        <span class="valid-pill">1. &amp; 2. Gün Geçerli</span>
+      </div>
+      <h1>DATUM Büyük Veri ve İş Zekâsı Zirvesi</h1>
+      <p>Kişiye Özel Dijital Giriş Kartı</p>
+    </header>
+
+    <section class="qr-section">
+      <div id="qrBox" class="qr-box" aria-label="Giriş QR Kodu"></div>
+      <div id="tokenDisplay" class="token-pill">DTM26-0000-0000</div>
+      <div class="brightness-note">Kapıda okutmadan önce ekran parlaklığını artırın.</div>
+    </section>
+
+    <section class="attendee-section">
+      <div class="name-row">
+        <div>
+          <div id="attendeeName" class="attendee-name">—</div>
+          <div id="attendeeOrg" class="attendee-org" style="display:none;"></div>
+        </div>
+        <span id="roleBadge" class="role-badge">Katılımcı</span>
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-item">
+          <div class="meta-label">T.C. Kimlik Numarası</div>
+          <div id="maskedTc" class="meta-val">*********00</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Geçerlilik</div>
+          <div class="meta-val">2 Gün (Tek QR)</div>
+        </div>
+      </div>
+
+      <div class="desk-callout">
+        <div class="desk-callout-label">Yaka Kartı Teslim Noktanız</div>
+        <div id="deskCardDisplay" class="desk-callout-value">MASA 1 · KART #0001</div>
+      </div>
+
+      <div class="instructions">
+        <div class="instructions-title">Hızlı Giriş Talimatları</div>
+        <ol>
+          <li><strong>Dış Kapı:</strong> Kimlik kartınız ile birlikte bu QR kodu görevliye gösterin.</li>
+          <li><strong>Bina Girişi:</strong> Doğrudan <strong id="instDesk">MASA 1</strong> masasına geçip <strong id="instCard">#0001</strong> numaralı yaka kartınızı teslim alın.</li>
+          <li><strong>2. Gün Girişi:</strong> Yaka kartınızı ve bu QR kodu <strong>2. gün</strong> girişinde tekrar kullanın.</li>
+        </ol>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-primary" onclick="window.print()">
+          Yazdır / PDF Olarak Kaydet
+        </button>
+      </div>
+
+      <div class="screenshot-tip">
+        İpucu: Kapıda internet beklemeden hızlı okutmak için bu ekranın ekran görüntüsünü (screenshot) alın.
+      </div>
+    </section>
+
+    <footer class="ticket-footer">
+      Bu QR kod yalnızca tek kişiliktir ve dış kapıda kimlik eşleştirmesi ile doğrulanır.
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      function decodeBase64UrlUtf8(b64url) {
+        var b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4 !== 0) {
+          b64 += '=';
+        }
+        var binary = atob(b64);
+        var bytes = new Uint8Array(binary.length);
+        for (var i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        return new TextDecoder('utf-8').decode(bytes);
+      }
+
+      function formatCardNo(num) {
+        var n = parseInt(num, 10);
+        if (isNaN(n) || n < 1) return '#0001';
+        return '#' + String(n).padStart(4, '0');
+      }
+
+      var params = new URLSearchParams(window.location.search);
+      var encoded = params.get('d');
+      var payload = null;
+
+      if (!encoded) {
+        document.getElementById('demoBanner').style.display = 'block';
+        payload = {
+          t: 'DTM26-ORNEK-7420',
+          n: 'Çağrı Şahin',
+          m: '12*******48',
+          r: 'Katılımcı',
+          d: 'Masa 2',
+          c: 247,
+          o: 'Ankara Üniversitesi İstatistik'
+        };
+      } else {
+        try {
+          var jsonStr = decodeBase64UrlUtf8(encoded.trim());
+          var raw = JSON.parse(jsonStr);
+          payload = {
+            t: raw.t || raw.token || '',
+            n: raw.n || raw.name || '',
+            m: raw.m || raw.maskedTc || '***********',
+            r: raw.r || raw.role || 'Katılımcı',
+            d: raw.d || raw.desk || 'Masa 1',
+            c: raw.c || raw.cardNo || 1,
+            o: raw.o || raw.org || ''
+          };
+          if (!payload.t || !payload.n) {
+            throw new Error('Eksik bilet verisi');
+          }
+        } catch (err) {
+          document.getElementById('ticketCard').style.display = 'none';
+          document.getElementById('errorCard').style.display = 'block';
+          return;
+        }
+      }
+
+      var cardLabel = formatCardNo(payload.c);
+      var deskUpper = String(payload.d).toLocaleUpperCase('tr-TR');
+
+      document.getElementById('tokenDisplay').textContent = payload.t;
+      document.getElementById('attendeeName').textContent = payload.n;
+      document.getElementById('maskedTc').textContent = payload.m;
+      document.getElementById('deskCardDisplay').textContent = deskUpper + ' · KART ' + cardLabel;
+      document.getElementById('instDesk').textContent = deskUpper;
+      document.getElementById('instCard').textContent = cardLabel;
+      document.title = 'DATUM Giriş Kartı — ' + payload.n;
+
+      if (payload.o) {
+        var orgEl = document.getElementById('attendeeOrg');
+        orgEl.textContent = payload.o;
+        orgEl.style.display = 'block';
+      }
+
+      var roleEl = document.getElementById('roleBadge');
+      roleEl.textContent = payload.r;
+      if (['Konuşmacı', 'Sponsor', 'VIP'].indexOf(payload.r) !== -1) {
+        roleEl.classList.add('vip');
+      }
+
+      var qrBox = document.getElementById('qrBox');
+      if (typeof QRCode !== 'undefined') {
+        try {
+          new QRCode(qrBox, {
+            text: payload.t,
+            width: 200,
+            height: 200,
+            colorDark: '#0f172a',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } catch (e) {
+          qrBox.innerHTML = '<div class="qr-fallback">QR oluşturulamadı. Kapıda aşağıdaki kodu söyleyebilirsiniz:<br><br><strong>' + payload.t + '</strong></div>';
+        }
+      } else {
+        qrBox.innerHTML = '<div class="qr-fallback">QR kütüphanesi çevrimdışı yüklenemedi. İnternet bağlantısını kontrol edin veya kodu görevliye gösterin.</div>';
+      }
+    })();
+  </script>
+</body>
+</html>
