@@ -14,7 +14,7 @@ var CONFIG = {
   // Örn: 'https://docs.google.com/spreadsheets/d/1AbC.../edit'
   SPREADSHEET_URL: '',
   EVENT_NAME: 'DATUM Büyük Veri ve İş Zekâsı Zirvesi',
-  ORGANIZER_NAME: 'Ankara Üniversitesi AFİT',
+  ORGANIZER_NAME: 'Ankara Üniversitesi Fen İstatistik Öğrenci Topluluğu',
   REPLY_TO_EMAIL: '', // İsteğe bağlı: örn. 'iletisim@afit.org.tr'
   DESK_COUNT: 4, // Bina girişindeki yaka kartı masa sayısı (Masa 1..4)
   BILET_BASE_URL: '', // İsteğe bağlı: örn. 'https://siteniz.com/giris-sistemi/bilet.html'
