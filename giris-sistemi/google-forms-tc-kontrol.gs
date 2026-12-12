@@ -492,7 +492,7 @@ function handleDoPost_(e) {
   }
 
   if (!isValidEmail_(email)) {
-    return jsonOut_({ ok: false, code: 'INVALID_EMAIL', message: 'Lütfen geçerli bir e-posta adresi girin.' });
+    return jsonOut_({ ok: false, code: 'INVALID_EMAIL', message: 'Geçersiz e-posta adresi.' });
   }
   if (isForeignPhone) {
     if (!/^\+[1-9][0-9]{7,14}$/.test(phone)) {
@@ -929,8 +929,40 @@ function normalizeTR_(str) {
     .trim();
 }
 
-function isValidEmail_(email) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
+var EMAIL_TYPO_DOMAINS_ = {
+  'gmail.con': 1, 'gmail.co': 1, 'gmail.cm': 1, 'gmail.om': 1, 'gmail.cmo': 1,
+  'gmial.com': 1, 'gmal.com': 1, 'gamil.com': 1, 'gnail.com': 1, 'gmai.com': 1, 'gmaill.com': 1,
+  'hotmail.con': 1, 'hotmail.co': 1, 'hotmal.com': 1, 'hotmial.com': 1, 'hotamil.com': 1,
+  'outlook.con': 1, 'outlok.com': 1, 'outllok.com': 1,
+  'icloud.con': 1, 'icoud.com': 1, 'yahoo.con': 1, 'yaho.com': 1
+};
+var DISPOSABLE_DOMAINS_ = {
+  'mailinator.com': 1, 'tempmail.com': 1, 'temp-mail.org': 1, '10minutemail.com': 1,
+  'guerrillamail.com': 1, 'yopmail.com': 1, 'trashmail.com': 1, 'fakeinbox.com': 1, 'getnada.com': 1
+};
+
+function isValidEmail_(raw) {
+  var email = String(raw || '').trim();
+  if (!email || email.length > 254) return false;
+  if (/[^\x21-\x7E]/.test(email)) return false;
+  var parts = email.split('@');
+  if (parts.length !== 2) return false;
+  var local = parts[0];
+  var domain = parts[1].toLowerCase();
+  if (!local || local.length > 64) return false;
+  if (!/^[a-zA-Z0-9._%+-]+$/.test(local)) return false;
+  if (local.charAt(0) === '.' || local.charAt(local.length - 1) === '.' || local.indexOf('..') !== -1) return false;
+  if (!domain || domain.length > 253 || domain.indexOf('.') === -1 || domain.indexOf('..') !== -1) return false;
+  var labels = domain.split('.');
+  for (var i = 0; i < labels.length; i++) {
+    var lb = labels[i];
+    if (!/^[a-z0-9-]+$/.test(lb) || lb.charAt(0) === '-' || lb.charAt(lb.length - 1) === '-') return false;
+  }
+  var tld = labels[labels.length - 1];
+  if (!/^[a-z]{2,}$/.test(tld)) return false;
+  if (EMAIL_TYPO_DOMAINS_[domain] || DISPOSABLE_DOMAINS_[domain]) return false;
+  if (/\.(edu|com|org|net|gov)\.rt$/.test(domain)) return false;
+  return true;
 }
 
 function escapeHtml_(str) {

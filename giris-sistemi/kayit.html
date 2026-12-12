@@ -452,8 +452,8 @@
         <div class="row-2">
           <div class="field">
             <label class="label" for="emailInput">E-Posta<span class="req">*</span></label>
-            <input id="emailInput" class="input" type="email" required autocomplete="email" />
-            <div id="emailErr" class="field-err">Lütfen geçerli bir e-posta adresi girin.</div>
+            <input id="emailInput" class="input" type="email" required autocomplete="email" oninput="handleEmailLive(false)" onblur="handleEmailLive(true)" />
+            <div id="emailErr" class="field-err">Geçersiz e-posta adresi.</div>
           </div>
 
           <div class="field">
@@ -789,6 +789,72 @@
         document.getElementById(wrapId).style.display = (sel.value === '__other__') ? 'block' : 'none';
       };
 
+      var EMAIL_TYPO_DOMAINS = {
+        'gmail.con': 1, 'gmail.co': 1, 'gmail.cm': 1, 'gmail.om': 1, 'gmail.cmo': 1,
+        'gmial.com': 1, 'gmal.com': 1, 'gamil.com': 1, 'gnail.com': 1, 'gmai.com': 1, 'gmaill.com': 1,
+        'hotmail.con': 1, 'hotmail.co': 1, 'hotmal.com': 1, 'hotmial.com': 1, 'hotamil.com': 1,
+        'outlook.con': 1, 'outlok.com': 1, 'outllok.com': 1,
+        'icloud.con': 1, 'icoud.com': 1, 'yahoo.con': 1, 'yaho.com': 1
+      };
+      var DISPOSABLE_DOMAINS = {
+        'mailinator.com': 1, 'tempmail.com': 1, 'temp-mail.org': 1, '10minutemail.com': 1,
+        'guerrillamail.com': 1, 'yopmail.com': 1, 'trashmail.com': 1, 'fakeinbox.com': 1, 'getnada.com': 1
+      };
+
+      function isValidEmailStrict(raw) {
+        var email = String(raw || '').trim();
+        if (!email || email.length > 254) return false;
+        if (/[^\x21-\x7E]/.test(email)) return false;
+        var parts = email.split('@');
+        if (parts.length !== 2) return false;
+        var local = parts[0];
+        var domain = parts[1].toLowerCase();
+        if (!local || local.length > 64) return false;
+        if (!/^[a-zA-Z0-9._%+-]+$/.test(local)) return false;
+        if (local.charAt(0) === '.' || local.charAt(local.length - 1) === '.' || local.indexOf('..') !== -1) return false;
+        if (!domain || domain.length > 253 || domain.indexOf('.') === -1 || domain.indexOf('..') !== -1) return false;
+        var labels = domain.split('.');
+        for (var i = 0; i < labels.length; i++) {
+          var lb = labels[i];
+          if (!/^[a-z0-9-]+$/.test(lb) || lb.charAt(0) === '-' || lb.charAt(lb.length - 1) === '-') return false;
+        }
+        var tld = labels[labels.length - 1];
+        if (!/^[a-z]{2,}$/.test(tld)) return false;
+        if (EMAIL_TYPO_DOMAINS[domain] || DISPOSABLE_DOMAINS[domain]) return false;
+        if (/\.(edu|com|org|net|gov)\.rt$/.test(domain)) return false;
+        return true;
+      }
+
+      window.handleEmailLive = function (forceShow) {
+        var inp = document.getElementById('emailInput');
+        var cleaned = inp.value.replace(/\s+/g, '');
+        if (inp.value !== cleaned) inp.value = cleaned;
+
+        if (!cleaned) {
+          inp.className = 'input';
+          showErr('emailErr', !!forceShow);
+          if (forceShow) inp.classList.add('is-invalid');
+          return false;
+        }
+
+        var ok = isValidEmailStrict(cleaned);
+        if (ok) {
+          inp.className = 'input';
+          showErr('emailErr', false);
+          return true;
+        }
+
+        var immediateBad = /[^\x21-\x7E]/.test(cleaned) || cleaned.indexOf('..') !== -1 || (cleaned.split('@').length > 2);
+        if (forceShow || immediateBad) {
+          inp.className = 'input is-invalid';
+          showErr('emailErr', true);
+        } else {
+          inp.className = 'input';
+          showErr('emailErr', false);
+        }
+        return false;
+      };
+
       function showErr(id, visible) {
         document.getElementById(id).style.display = visible ? 'block' : 'none';
       }
@@ -900,8 +966,8 @@
         var isForeignPhone = document.getElementById('foreignPhoneCheck').checked;
         var tcOk = window.handleTcLive(true);
         var tcClean = document.getElementById('tcInput').value.trim();
+        var emailOk = window.handleEmailLive(true);
         var email = document.getElementById('emailInput').value.trim();
-        var emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
         var phoneOk = window.handlePhoneLive(true);
         var phoneNorm = document.getElementById('phoneInput').value.trim();
 
@@ -914,7 +980,6 @@
 
         showErr('adErr', !ad);
         showErr('soyadErr', !soyad);
-        showErr('emailErr', !emailOk);
         showErr('roleErr', !role);
         showErr('daysErr', gunler.length === 0);
         showErr('kvkkErr', !kvkkOnay);
