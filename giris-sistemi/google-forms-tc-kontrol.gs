@@ -1188,75 +1188,84 @@ function firebaseeAktar() {
   var meta = ensureMeta_(sheet);
   ensureCheckinColumns_(sheet);
 
-  var lastRow = sheet.getLastRow();
-  if (lastRow < 2) {
-    Logger.log('Aktarılacak katılımcı yok.');
-    return;
-  }
-
   var existingMap = fbRequest_('/attendees', 'GET') || {};
   var patchMap = {};
   var count = 0;
+  var removedCount = 0;
 
-  var allVals = sheet.getRange(2, 1, lastRow - 1, sheet.getLastColumn()).getValues();
-  for (var i = 0; i < allVals.length; i++) {
-    var rowNum = i + 2;
-    var rowVals = allVals[i];
-    var statusVal = String(rowVals[meta.idxStatus - 1] || '').trim();
-    if (statusVal.indexOf('GEÇERLİ') !== 0) continue;
+  var lastRow = sheet.getLastRow();
+  if (lastRow >= 2) {
+    var allVals = sheet.getRange(2, 1, lastRow - 1, sheet.getLastColumn()).getValues();
+    for (var i = 0; i < allVals.length; i++) {
+      var rowNum = i + 2;
+      var rowVals = allVals[i];
+      var statusVal = String(rowVals[meta.idxStatus - 1] || '').trim();
+      if (statusVal.indexOf('GEÇERLİ') !== 0) continue;
 
-    var name = extractName_(rowVals, meta);
-    if (!name) continue;
+      var name = extractName_(rowVals, meta);
+      if (!name) continue;
 
-    var cleanId = meta.idxTc ? String(rowVals[meta.idxTc - 1] || '').trim() : '';
-    var email = meta.idxEmail ? String(rowVals[meta.idxEmail - 1] || '').trim() : '';
-    var roleRaw = meta.idxRole ? String(rowVals[meta.idxRole - 1] || '').trim() : 'Katılımcı';
-    var orgVal = meta.idxOrg ? String(rowVals[meta.idxOrg - 1] || '').trim() : '';
+      var cleanId = meta.idxTc ? String(rowVals[meta.idxTc - 1] || '').trim() : '';
+      var email = meta.idxEmail ? String(rowVals[meta.idxEmail - 1] || '').trim() : '';
+      var roleRaw = meta.idxRole ? String(rowVals[meta.idxRole - 1] || '').trim() : 'Katılımcı';
+      var orgVal = meta.idxOrg ? String(rowVals[meta.idxOrg - 1] || '').trim() : '';
 
-    var token = String(rowVals[meta.idxToken - 1] || '').trim();
-    if (!token) {
-      token = generateUniqueToken_(sheet, meta.idxToken);
-      sheet.getRange(rowNum, meta.idxToken).setValue(token);
-      rowVals[meta.idxToken - 1] = token;
+      var token = String(rowVals[meta.idxToken - 1] || '').trim();
+      if (!token) {
+        token = generateUniqueToken_(sheet, meta.idxToken);
+        sheet.getRange(rowNum, meta.idxToken).setValue(token);
+        rowVals[meta.idxToken - 1] = token;
+      }
+
+      var rawCard = String(rowVals[meta.idxCardNo - 1] || '').replace(/\D/g, '');
+      var cardNo = rawCard ? parseInt(rawCard, 10) : getNextCardNo_(sheet, meta.idxCardNo);
+      if (!rawCard) {
+        sheet.getRange(rowNum, meta.idxCardNo).setValue(formatCardNo_(cardNo));
+        rowVals[meta.idxCardNo - 1] = formatCardNo_(cardNo);
+      }
+
+      var desk = String(rowVals[meta.idxDesk - 1] || '').trim();
+      if (!desk) {
+        desk = assignDesk_(cardNo, roleRaw);
+        sheet.getRange(rowNum, meta.idxDesk).setValue(desk);
+      }
+
+      patchMap[token] = buildFirebaseAttendeeObj_(
+        token,
+        name,
+        maskId_(cleanId),
+        sha256Prefix_(cleanId || name + rowNum),
+        email,
+        orgVal,
+        normalizeRole_(roleRaw),
+        desk,
+        cardNo,
+        existingMap[token]
+      );
+      count++;
     }
-
-    var rawCard = String(rowVals[meta.idxCardNo - 1] || '').replace(/\D/g, '');
-    var cardNo = rawCard ? parseInt(rawCard, 10) : getNextCardNo_(sheet, meta.idxCardNo);
-    if (!rawCard) {
-      sheet.getRange(rowNum, meta.idxCardNo).setValue(formatCardNo_(cardNo));
-      rowVals[meta.idxCardNo - 1] = formatCardNo_(cardNo);
-    }
-
-    var desk = String(rowVals[meta.idxDesk - 1] || '').trim();
-    if (!desk) {
-      desk = assignDesk_(cardNo, roleRaw);
-      sheet.getRange(rowNum, meta.idxDesk).setValue(desk);
-    }
-
-    patchMap[token] = buildFirebaseAttendeeObj_(
-      token,
-      name,
-      maskId_(cleanId),
-      sha256Prefix_(cleanId || name + rowNum),
-      email,
-      orgVal,
-      normalizeRole_(roleRaw),
-      desk,
-      cardNo,
-      existingMap[token]
-    );
-    count++;
   }
 
-  if (count > 0) {
+  // E-Tablodan silinen kayıtların eski token'larını Firebase'den temizle
+  var existingTokens = Object.keys(existingMap);
+  for (var eIdx = 0; eIdx < existingTokens.length; eIdx++) {
+    var oldTok = existingTokens[eIdx];
+    if (!patchMap[oldTok]) {
+      patchMap[oldTok] = null;
+      removedCount++;
+    }
+  }
+
+  if (count > 0 || removedCount > 0) {
     fbRequest_('/attendees', 'PATCH', patchMap);
   }
 
-  Logger.log('Firebase Aktarımı Tamamlandı: ' + count + ' geçerli katılımcı (yalnızca maskeli TC ile) Firebase\'e aktarıldı.');
+  Logger.log('Firebase Aktarımı Tamamlandı: ' + count + ' katılımcı aktarıldı, ' + removedCount + ' silinen kayıt temizlendi.');
   try {
     SpreadsheetApp.getUi().alert(
       'Firebase Aktarımı Tamamlandı',
-      count + ' geçerli katılımcı maskeli TC ile Firebase\'e aktarıldı. Mevcut Sarı/Yeşil giriş kayıtları korundu.',
+      count + ' geçerli katılımcı maskeli TC ile Firebase\'e aktarıldı.\n' +
+      removedCount + ' silinen kayıt Firebase\'den temizlendi.\nMevcut Sarı/Yeşil giriş kayıtları korundu.',
       SpreadsheetApp.getUi().ButtonSet.OK
     );
   } catch (err) {}
