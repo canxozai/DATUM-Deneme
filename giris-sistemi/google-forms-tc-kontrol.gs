@@ -14,7 +14,7 @@ var CONFIG = {
   // Örn: 'https://docs.google.com/spreadsheets/d/1AbC.../edit'
   SPREADSHEET_URL: '',
   // 6-8 telefonla canlı kapı senkronizasyonu için Firebase Realtime Database URL'niz:
-  // Örn: 'https://datum-giris-default-rtdb.europe-west1.firebasedatabase.app'
+  // Örn: 'https://PROJE-ID-default-rtdb.europe-west1.firebasedatabase.app'
   FIREBASE_DB_URL: '',
   FIREBASE_AUTH: '', // Opsiyonel (Firebase kuralları açıksa boş bırakın)
   EVENT_NAME: 'DATUM Büyük Veri ve İş Zekâsı Zirvesi',
