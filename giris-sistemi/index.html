@@ -1272,6 +1272,9 @@
       var scanners = { gate: null, building: null };
       var scannerRunning = { gate: false, building: false };
       var lastScanCooldown = { token: '', ts: 0 };
+      var activeDisplayedToken = { gate: '', building: '' };
+      var lastConfirmedToken = { gate: { token: '', ts: 0 }, building: { token: '', ts: 0 } };
+      var lastDuplicateLogTs = {};
       var fbEventSource = null;
       var fbPollTimer = null;
       var fbSyncState = 'local'; // local | live | syncing | error
@@ -1939,6 +1942,8 @@
         addLog('DIŞ KAPI (SARI)', att, 'Kimlik doğrulandı, kampüse alındı.', false);
         playTone('ok');
         toast(att.name + ' — SARI olarak işaretlendi.', 'ok');
+        lastConfirmedToken.gate = { token: token, ts: Date.now() };
+        activeDisplayedToken.gate = token;
         renderAll();
         renderGateResult(token, 'confirmed_yellow');
       }
@@ -1949,6 +1954,8 @@
         addLog('KİMLİK UYUŞMAZLIĞI', att, 'Dış kapıda fiziki kimlik ile QR ismi uyuşmadı — GİRİŞ REDDEDİLDİ.', true);
         playTone('err');
         toast('Güvenlik reddi günlüğe işlendi!', 'err');
+        lastConfirmedToken.gate = { token: token, ts: Date.now() };
+        activeDisplayedToken.gate = token;
         renderAll();
         renderGateResult(token, 'rejected');
       }
@@ -1997,17 +2004,31 @@
           toast(att.name + ' — YEŞİL (' + att.desk + ' ' + formatCardNo(att.cardNo) + ')', 'ok');
         }
 
+        lastConfirmedToken.building = { token: token, ts: Date.now() };
+        activeDisplayedToken.building = token;
         renderAll();
         renderBuildingResult(token, 'confirmed_green');
       }
 
+      function logDuplicateThrottled(area, type, att, detail) {
+        var key = area + ':' + att.token;
+        var now = Date.now();
+        if (lastDuplicateLogTs[key] && now - lastDuplicateLogTs[key] < 60000) return;
+        lastDuplicateLogTs[key] = now;
+        addLog(type, att, detail, true);
+        renderAuditLog();
+      }
+
       /* ---------- Rendering: Gate & Building Results ---------- */
       function renderGateResult(token, modeOverride) {
+        activeDisplayedToken.gate = token || '';
         var box = document.getElementById('gateResultCard');
         if (!token) {
           box.innerHTML = '<div class="card-title">Kimlik Doğrulama &amp; Sarı Onay</div><div class="muted small">Katılımcının QR kodunu okuttuğunuzda <strong>Ad Soyad</strong> ve <strong>Maskeli TC</strong> burada görünür.</div>';
           return;
         }
+
+        var clearBtnHtml = '<div style="margin-top:12px;"><button type="button" class="btn btn-outline btn-sm" onclick="window.__datumActions.clearResult(\'gate\')">Ekranı Temizle (Sonraki Kişi)</button></div>';
 
         var att = state.attendees[token];
         if (!att) {
@@ -2018,6 +2039,7 @@
               '<div class="verify-name">Listede Bulunamadı</div>' +
               '<p class="small">Okutulan kod: <strong class="mono">' + escapeHtml(token) + '</strong></p>' +
               '<p class="small" style="margin-top:8px;">Bu QR kod aktif katılımcı listesinde yok. Kişiyi ön kayıt kontrol masasına yönlendirin.</p>' +
+              clearBtnHtml +
             '</div>';
           return;
         }
@@ -2033,6 +2055,7 @@
               '<div class="verify-name">' + escapeHtml(att.name) + '</div>' +
               '<div class="small muted">' + escapeHtml(cardLabel) + ' · Saat ' + formatTime(d.gateAt) + '</div>' +
               '<p class="small" style="margin-top:10px; font-weight:700; color:#92400e;">Katılımcıya bina girişinde doğrudan <u>' + escapeHtml(att.desk) + '</u> masasına gitmesini söyleyebilirsiniz.</p>' +
+              clearBtnHtml +
             '</div>';
           return;
         }
@@ -2043,6 +2066,7 @@
               '<span class="result-status-tag tag-red">KİMLİK UYUŞMAZLIĞI — REDDEDİLDİ</span>' +
               '<div class="verify-name">' + escapeHtml(att.name) + '</div>' +
               '<p class="small">Olay güvenlik günlüğüne kaydedildi. Güvenlik sorumlusu ile iletişime geçin.</p>' +
+              clearBtnHtml +
             '</div>';
           return;
         }
@@ -2052,8 +2076,7 @@
           var priorMsg = d.status === 'green'
             ? 'Bu katılımcı <strong>' + formatTime(d.gateAt) + '</strong>\'de dış kapıdan geçti ve <strong>' + formatTime(d.buildingAt) + '</strong>\'de binaya girdi.'
             : 'Bu QR kod <strong>' + formatTime(d.gateAt) + '</strong>\'de (<strong>' + escapeHtml(d.gateBy || 'Görevli') + '</strong>) tarafından zaten okutuldu!';
-          addLog('MÜKERRER QR DENEMESİ (DIŞ KAPI)', att, 'Zaten ' + d.status.toUpperCase() + ' durumunda olan QR tekrar okutuldu.', true);
-          renderAuditLog();
+          logDuplicateThrottled('gate', 'MÜKERRER QR DENEMESİ (DIŞ KAPI)', att, 'Zaten ' + d.status.toUpperCase() + ' durumunda olan QR tekrar okutuldu.');
 
           box.innerHTML =
             '<div class="result-box state-red">' +
@@ -2062,6 +2085,7 @@
               '<div class="verify-tc-box"><span class="small muted">Maskeli TC</span><span class="verify-tc-val">' + escapeHtml(att.maskedTc) + '</span></div>' +
               '<p class="small" style="color:#991b1b; font-weight:700;">' + priorMsg + '</p>' +
               '<p class="small muted" style="margin-top:8px;">Ekran görüntüsü paylaşımı ihtimaline karşı fiziki kimliği kontrol ediniz.</p>' +
+              clearBtnHtml +
             '</div>';
           return;
         }
@@ -2088,11 +2112,14 @@
       }
 
       function renderBuildingResult(token, modeOverride) {
+        activeDisplayedToken.building = token || '';
         var box = document.getElementById('buildingResultCard');
         if (!token) {
           box.innerHTML = '<div class="card-title">Yaka Kartı Teslim &amp; Yeşil Onay</div><div class="muted small">Sarı onayı olan katılımcının QR\'ını okutun.</div>';
           return;
         }
+
+        var clearBtnHtml = '<div style="margin-top:12px;"><button type="button" class="btn btn-outline btn-sm" onclick="window.__datumActions.clearResult(\'building\')">Ekranı Temizle (Sonraki Kişi)</button></div>';
 
         var att = state.attendees[token];
         if (!att) {
@@ -2102,6 +2129,7 @@
               '<span class="result-status-tag tag-red">KAYITLI DEĞİL / GEÇERSİZ QR</span>' +
               '<div class="verify-name">Listede Bulunamadı</div>' +
               '<p class="small">Kod: <strong class="mono">' + escapeHtml(token) + '</strong></p>' +
+              clearBtnHtml +
             '</div>';
           return;
         }
@@ -2121,20 +2149,21 @@
               '<div class="verify-name">' + escapeHtml(att.name) + '</div>' +
               badgeBlock +
               '<div class="small muted">Giriş saati: <strong>' + formatTime(d.buildingAt) + '</strong> · Görevli: ' + escapeHtml(d.buildingBy || '') + '</div>' +
+              clearBtnHtml +
             '</div>';
           return;
         }
 
         if (d.status === 'green') {
           playTone('err');
-          addLog('MÜKERRER QR DENEMESİ (BİNA)', att, 'Zaten binada (Yeşil) olan QR tekrar okutuldu.', true);
-          renderAuditLog();
+          logDuplicateThrottled('building', 'MÜKERRER QR DENEMESİ (BİNA)', att, 'Zaten binada (Yeşil) olan QR tekrar okutuldu.');
           box.innerHTML =
             '<div class="result-box state-red">' +
               '<span class="result-status-tag tag-red">ZATEN BİNADA (YEŞİL)</span>' +
               '<div class="verify-name">' + escapeHtml(att.name) + '</div>' +
               badgeBlock +
               '<p class="small" style="color:#991b1b; font-weight:700;">Bu katılımcı saat <strong>' + formatTime(d.buildingAt) + '</strong>\'de (' + escapeHtml(d.buildingBy || 'Görevli') + ') zaten binaya giriş yaptı.</p>' +
+              clearBtnHtml +
             '</div>';
           return;
         }
@@ -2191,8 +2220,15 @@
         }
 
         var now = Date.now();
+        // Aynı QR kameranın önünde durmaya devam ediyorsa tekrar işleme alma; farklı bir kişinin QR'ı hemen okunur
+        if (activeDisplayedToken[area] === token) {
+          return;
+        }
+        if (lastConfirmedToken[area].token === token && now - lastConfirmedToken[area].ts < 10000) {
+          return;
+        }
         if (lastScanCooldown.token === token && now - lastScanCooldown.ts < 2500) {
-          return; // Prevent repeated rapid callbacks from camera frame buffer
+          return;
         }
         lastScanCooldown = { token: token, ts: now };
 
@@ -2368,10 +2404,10 @@
 
       function renderRecentLists() {
         var gateLogs = state.logs.filter(function (l) {
-          return l.day === settings.activeDay && (l.type.indexOf('DIŞ KAPI') !== -1 || l.type.indexOf('KİMLİK') !== -1);
+          return l.day === settings.activeDay && l.type.indexOf('MÜKERRER') === -1 && (l.type.indexOf('DIŞ KAPI') !== -1 || l.type.indexOf('KİMLİK') !== -1);
         }).slice(0, 5);
         var bldLogs = state.logs.filter(function (l) {
-          return l.day === settings.activeDay && (l.type.indexOf('BİNA') !== -1 || l.type.indexOf('İSTİSNA') !== -1);
+          return l.day === settings.activeDay && l.type.indexOf('MÜKERRER') === -1 && (l.type.indexOf('BİNA') !== -1 || l.type.indexOf('İSTİSNA') !== -1);
         }).slice(0, 5);
 
         function renderRows(items) {
@@ -3154,6 +3190,8 @@
           b.classList.toggle('active', b.getAttribute('data-day') === dayKey);
         });
         document.getElementById('gateDayTag').textContent = 'Aktif: ' + (dayKey === 'day2' ? '2. Gün' : '1. Gün');
+        activeDisplayedToken = { gate: '', building: '' };
+        lastConfirmedToken = { gate: { token: '', ts: 0 }, building: { token: '', ts: 0 } };
         renderGateResult(null);
         renderBuildingResult(null);
         renderAll();
@@ -3275,6 +3313,11 @@
         exportTuikOfficial: exportTuikOfficial,
         exportInvalidRows: exportInvalidRows,
         commitCsvImport: commitCsvImport,
+        clearResult: function (area) {
+          activeDisplayedToken[area] = '';
+          if (area === 'gate') renderGateResult(null);
+          else renderBuildingResult(null);
+        },
         pickSearch: function (area, token) {
           document.getElementById(area + 'SearchResults').style.display = 'none';
           document.getElementById(area + 'SearchInput').value = '';
