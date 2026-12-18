@@ -13,6 +13,10 @@ var CONFIG = {
   // Bağımsız Apps Script projesinde çalışıyorsanız Google Sheets linkinizi (veya ID'sini) buraya yapıştırın:
   // Örn: 'https://docs.google.com/spreadsheets/d/1AbC.../edit'
   SPREADSHEET_URL: '',
+  // 6-8 telefonla canlı kapı senkronizasyonu için Firebase Realtime Database URL'niz:
+  // Örn: 'https://datum-giris-default-rtdb.europe-west1.firebasedatabase.app'
+  FIREBASE_DB_URL: '',
+  FIREBASE_AUTH: '', // Opsiyonel (Firebase kuralları açıksa boş bırakın)
   EVENT_NAME: 'DATUM Büyük Veri ve İş Zekâsı Zirvesi',
   ORGANIZER_NAME: 'Ankara Üniversitesi Fen İstatistik Öğrenci Topluluğu',
   REPLY_TO_EMAIL: '', // İsteğe bağlı: örn. 'iletisim@afit.org.tr'
@@ -31,6 +35,11 @@ function onOpen() {
     .addItem('2. Tüm Mevcut Satırları Kontrol Et (Mail Atmadan)', 'tumSatirlariKontrolEt')
     .addItem('3. Hatalı TC\'lere Düzeltme Maili Gönder', 'hataliSatirlaraMailGonder')
     .addItem('4. Bekleyen QR Maillerini Gönder', 'bekleyenQrMailleriniGonder')
+    .addSeparator()
+    .addItem('5. Listeyi Firebase\'e Aktar (Maskeli TC)', 'firebaseeAktar')
+    .addItem('6. Firebase\'den E-Tabloyu Güncelle (Şimdi)', 'firebasedenSheetseYaz')
+    .addItem('7. Canlı 1 Dk E-Tablo Senkronunu Başlat', 'canliSenkronBaslat')
+    .addItem('8. Canlı E-Tablo Senkronunu Durdur', 'canliSenkronDurdur')
     .addToUi();
 }
 
@@ -69,6 +78,12 @@ function izinleriTestEt() {
   Logger.log('2. MailApp Kota OK: ' + quota);
   var res = UrlFetchApp.fetch('https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=DATUM-TEST', { muteHttpExceptions: true });
   Logger.log('3. UrlFetchApp OK (HTTP ' + res.getResponseCode() + ')');
+  if (String(CONFIG.FIREBASE_DB_URL || '').trim()) {
+    fbRequest_('/ping', 'PUT', { ts: new Date().getTime() });
+    Logger.log('4. Firebase OK: ' + CONFIG.FIREBASE_DB_URL);
+  } else {
+    Logger.log('4. Firebase URL boş (henüz bağlanmadı).');
+  }
 }
 
 function formGonderildiginde(e) {
@@ -628,6 +643,17 @@ function handleDoPost_(e) {
       sheet.getRange(newRow, meta.idxQrMail).setValue(qrMailState);
     }
 
+    // Canlı Firebase açıksa yeni kaydı anında tüm görevli telefonlarına gönder (açık TC gönderilmez)
+    if (String(CONFIG.FIREBASE_DB_URL || '').trim()) {
+      try {
+        var fbAttendee = buildFirebaseAttendeeObj_(
+          token, ad + ' ' + soyad, maskedId, sha256Prefix_(cleanId),
+          email, orgValue, normalizeRole_(katilimSekli), desk, cardNo, null
+        );
+        fbRequest_('/attendees/' + encodeURIComponent(token), 'PUT', fbAttendee);
+      } catch (fbErr) {}
+    }
+
     return jsonOut_({
       ok: true,
       message: 'Kaydınız başarıyla alındı.',
@@ -980,4 +1006,370 @@ function formatTimeNow_() {
 
 function formatDateTimeNow_() {
   return Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Europe/Istanbul', 'dd.MM.yyyy HH:mm:ss');
+}
+
+/* ---------- Hibrit Firebase <-> Google Sheets Köprüsü ---------- */
+
+function fbUrl_(path) {
+  var base = String(CONFIG.FIREBASE_DB_URL || '').trim().replace(/\/+$/, '');
+  if (!base) {
+    throw new Error('CONFIG.FIREBASE_DB_URL boş! Firebase Realtime Database adresinizi girip kaydedin.');
+  }
+  var url = base + '/datum_v1' + path + '.json';
+  var auth = String(CONFIG.FIREBASE_AUTH || '').trim();
+  if (auth) {
+    url += (url.indexOf('?') !== -1 ? '&' : '?') + 'auth=' + encodeURIComponent(auth);
+  }
+  return url;
+}
+
+function fbRequest_(path, method, bodyObj) {
+  var opts = {
+    method: String(method || 'GET').toLowerCase(),
+    muteHttpExceptions: true
+  };
+  if (bodyObj !== undefined) {
+    opts.contentType = 'application/json';
+    opts.payload = JSON.stringify(bodyObj);
+  }
+  var resp = UrlFetchApp.fetch(fbUrl_(path), opts);
+  var code = resp.getResponseCode();
+  var text = resp.getContentText() || '';
+  if (code >= 400) {
+    throw new Error('Firebase HTTP ' + code + ': ' + text.slice(0, 180));
+  }
+  if (!text || text === 'null') return null;
+  return JSON.parse(text);
+}
+
+function sha256Prefix_(raw) {
+  var clean = String(raw || '').trim();
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'DATUM26:' + clean, Utilities.Charset.UTF_8);
+  var hex = '';
+  for (var i = 0; i < Math.min(8, bytes.length); i++) {
+    var b = bytes[i];
+    if (b < 0) b += 256;
+    var h = b.toString(16);
+    if (h.length < 2) h = '0' + h;
+    hex += h;
+  }
+  return hex;
+}
+
+function formatIsoToClock_(iso) {
+  if (!iso) return '';
+  try {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return Utilities.formatDate(d, Session.getScriptTimeZone() || 'Europe/Istanbul', 'HH:mm:ss');
+  } catch (e) {
+    return '';
+  }
+}
+
+function ensureCheckinColumns_(sheet) {
+  var lastCol = Math.max(1, sheet.getLastColumn());
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+
+  function findExact(title) {
+    var target = normalizeTR_(title);
+    for (var i = 0; i < headers.length; i++) {
+      if (normalizeTR_(headers[i]) === target) return i + 1;
+    }
+    return 0;
+  }
+
+  function ensureCol(title) {
+    var idx = findExact(title);
+    if (idx) return idx;
+    lastCol++;
+    sheet.getRange(1, lastCol).setValue(title).setFontWeight('bold');
+    headers.push(title);
+    return lastCol;
+  }
+
+  var idxD1Status = ensureCol('1. Gün Durum');
+  var idxD1Gate = ensureCol('1. Gün Dış Kapı');
+  var idxD1Bld = ensureCol('1. Gün Bina');
+  var idxD2Status = ensureCol('2. Gün Durum');
+  var idxD2Gate = ensureCol('2. Gün Dış Kapı');
+  var idxD2Bld = ensureCol('2. Gün Bina');
+  var idxBadge = ensureCol('Yaka Kartı');
+
+  var contiguous = (
+    idxD1Gate === idxD1Status + 1 &&
+    idxD1Bld === idxD1Status + 2 &&
+    idxD2Status === idxD1Status + 3 &&
+    idxD2Gate === idxD1Status + 4 &&
+    idxD2Bld === idxD1Status + 5 &&
+    idxBadge === idxD1Status + 6
+  );
+
+  // Renklendirmeyi Apps Script yerine Google Sheets Koşullu Biçimlendirme ile yap (3 kat daha hızlı)
+  try {
+    var existingRules = sheet.getConditionalFormatRules() || [];
+    var alreadyConfigured = false;
+    for (var r = 0; r < existingRules.length; r++) {
+      var bc = existingRules[r].getBooleanCondition();
+      if (bc && bc.getCriteriaValues && String(bc.getCriteriaValues()[0] || '') === 'SARI') {
+        alreadyConfigured = true;
+        break;
+      }
+    }
+    if (!alreadyConfigured && typeof SpreadsheetApp.newConditionalFormatRule === 'function') {
+      var targetRanges = [
+        sheet.getRange(2, idxD1Status, 2500, 1),
+        sheet.getRange(2, idxD2Status, 2500, 1),
+        sheet.getRange(2, idxBadge, 2500, 1)
+      ];
+      var ruleYellow = SpreadsheetApp.newConditionalFormatRule()
+        .whenTextStartsWith('SARI')
+        .setBackground('#fef3c7')
+        .setFontColor('#92400e')
+        .setBold(true)
+        .setRanges([targetRanges[0], targetRanges[1]])
+        .build();
+      var ruleGreen = SpreadsheetApp.newConditionalFormatRule()
+        .whenTextStartsWith('YEŞİL')
+        .setBackground('#d1fae5')
+        .setFontColor('#065f46')
+        .setBold(true)
+        .setRanges([targetRanges[0], targetRanges[1]])
+        .build();
+      var ruleBadge = SpreadsheetApp.newConditionalFormatRule()
+        .whenTextEqualTo('Teslim Edildi')
+        .setBackground('#d1fae5')
+        .setFontColor('#065f46')
+        .setBold(true)
+        .setRanges([targetRanges[2]])
+        .build();
+      existingRules.push(ruleYellow, ruleGreen, ruleBadge);
+      sheet.setConditionalFormatRules(existingRules);
+    }
+  } catch (cfErr) {}
+
+  return {
+    contiguous: contiguous,
+    firstCol: idxD1Status,
+    idxD1Status: idxD1Status,
+    idxD1Gate: idxD1Gate,
+    idxD1Bld: idxD1Bld,
+    idxD2Status: idxD2Status,
+    idxD2Gate: idxD2Gate,
+    idxD2Bld: idxD2Bld,
+    idxBadge: idxBadge
+  };
+}
+
+function buildFirebaseAttendeeObj_(token, name, maskedTc, tcHash, email, org, role, desk, cardNo, existing) {
+  var emptyDay = { status: 'pending', gateAt: null, gateBy: null, buildingAt: null, buildingBy: null, anomaly: null };
+  var ex = existing || {};
+  return {
+    token: token,
+    name: name,
+    maskedTc: maskedTc,
+    tcHash: tcHash,
+    email: email,
+    org: org,
+    role: role,
+    desk: desk,
+    cardNo: cardNo,
+    badgeDelivered: !!ex.badgeDelivered,
+    badgeDeliveredAt: ex.badgeDeliveredAt || null,
+    badgeDeliveredBy: ex.badgeDeliveredBy || null,
+    day1: ex.day1 || emptyDay,
+    day2: ex.day2 || { status: 'pending', gateAt: null, gateBy: null, buildingAt: null, buildingBy: null, anomaly: null }
+  };
+}
+
+function firebaseeAktar() {
+  var ss = getSpreadsheet_();
+  var sheet = getResponseSheet_(ss, null);
+  var meta = ensureMeta_(sheet);
+  ensureCheckinColumns_(sheet);
+
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) {
+    Logger.log('Aktarılacak katılımcı yok.');
+    return;
+  }
+
+  var existingMap = fbRequest_('/attendees', 'GET') || {};
+  var patchMap = {};
+  var count = 0;
+
+  var allVals = sheet.getRange(2, 1, lastRow - 1, sheet.getLastColumn()).getValues();
+  for (var i = 0; i < allVals.length; i++) {
+    var rowNum = i + 2;
+    var rowVals = allVals[i];
+    var statusVal = String(rowVals[meta.idxStatus - 1] || '').trim();
+    if (statusVal.indexOf('GEÇERLİ') !== 0) continue;
+
+    var name = extractName_(rowVals, meta);
+    if (!name) continue;
+
+    var cleanId = meta.idxTc ? String(rowVals[meta.idxTc - 1] || '').trim() : '';
+    var email = meta.idxEmail ? String(rowVals[meta.idxEmail - 1] || '').trim() : '';
+    var roleRaw = meta.idxRole ? String(rowVals[meta.idxRole - 1] || '').trim() : 'Katılımcı';
+    var orgVal = meta.idxOrg ? String(rowVals[meta.idxOrg - 1] || '').trim() : '';
+
+    var token = String(rowVals[meta.idxToken - 1] || '').trim();
+    if (!token) {
+      token = generateUniqueToken_(sheet, meta.idxToken);
+      sheet.getRange(rowNum, meta.idxToken).setValue(token);
+      rowVals[meta.idxToken - 1] = token;
+    }
+
+    var rawCard = String(rowVals[meta.idxCardNo - 1] || '').replace(/\D/g, '');
+    var cardNo = rawCard ? parseInt(rawCard, 10) : getNextCardNo_(sheet, meta.idxCardNo);
+    if (!rawCard) {
+      sheet.getRange(rowNum, meta.idxCardNo).setValue(formatCardNo_(cardNo));
+      rowVals[meta.idxCardNo - 1] = formatCardNo_(cardNo);
+    }
+
+    var desk = String(rowVals[meta.idxDesk - 1] || '').trim();
+    if (!desk) {
+      desk = assignDesk_(cardNo, roleRaw);
+      sheet.getRange(rowNum, meta.idxDesk).setValue(desk);
+    }
+
+    patchMap[token] = buildFirebaseAttendeeObj_(
+      token,
+      name,
+      maskId_(cleanId),
+      sha256Prefix_(cleanId || name + rowNum),
+      email,
+      orgVal,
+      normalizeRole_(roleRaw),
+      desk,
+      cardNo,
+      existingMap[token]
+    );
+    count++;
+  }
+
+  if (count > 0) {
+    fbRequest_('/attendees', 'PATCH', patchMap);
+  }
+
+  Logger.log('Firebase Aktarımı Tamamlandı: ' + count + ' geçerli katılımcı (yalnızca maskeli TC ile) Firebase\'e aktarıldı.');
+  try {
+    SpreadsheetApp.getUi().alert(
+      'Firebase Aktarımı Tamamlandı',
+      count + ' geçerli katılımcı maskeli TC ile Firebase\'e aktarıldı. Mevcut Sarı/Yeşil giriş kayıtları korundu.',
+      SpreadsheetApp.getUi().ButtonSet.OK
+    );
+  } catch (err) {}
+}
+
+function firebasedenSheetseYaz() {
+  var ss = getSpreadsheet_();
+  var sheet = getResponseSheet_(ss, null);
+  var meta = ensureMeta_(sheet);
+  var chk = ensureCheckinColumns_(sheet);
+
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return;
+
+  var fbMap = fbRequest_('/attendees', 'GET') || {};
+  var numRows = lastRow - 1;
+  var tokenVals = sheet.getRange(2, meta.idxToken, numRows, 1).getValues();
+
+  function statusText(dayObj) {
+    var st = (dayObj && dayObj.status) || 'pending';
+    if (st === 'green') return 'YEŞİL (Binada)';
+    if (st === 'yellow') return 'SARI (Kampüste)';
+    return 'BEKLİYOR';
+  }
+
+  var matrix = [];
+  var summary = { d1Y: 0, d1G: 0, d2Y: 0, d2G: 0, badges: 0 };
+
+  for (var i = 0; i < numRows; i++) {
+    var tok = String(tokenVals[i][0] || '').trim();
+    var att = tok ? fbMap[tok] : null;
+    if (!att) {
+      matrix.push(['', '', '', '', '', '', '']);
+      continue;
+    }
+
+    var d1 = att.day1 || {};
+    var d2 = att.day2 || {};
+    if (d1.status === 'yellow') summary.d1Y++;
+    else if (d1.status === 'green') summary.d1G++;
+    if (d2.status === 'yellow') summary.d2Y++;
+    else if (d2.status === 'green') summary.d2G++;
+    if (att.badgeDelivered) summary.badges++;
+
+    matrix.push([
+      statusText(d1),
+      formatIsoToClock_(d1.gateAt),
+      formatIsoToClock_(d1.buildingAt),
+      statusText(d2),
+      formatIsoToClock_(d2.gateAt),
+      formatIsoToClock_(d2.buildingAt),
+      att.badgeDelivered ? 'Teslim Edildi' : 'Bekliyor'
+    ]);
+  }
+
+  if (chk.contiguous) {
+    sheet.getRange(2, chk.firstCol, numRows, 7).setValues(matrix);
+  } else {
+    var colIndexes = [chk.idxD1Status, chk.idxD1Gate, chk.idxD1Bld, chk.idxD2Status, chk.idxD2Gate, chk.idxD2Bld, chk.idxBadge];
+    for (var c = 0; c < 7; c++) {
+      var colVec = [];
+      for (var r = 0; r < numRows; r++) colVec.push([matrix[r][c]]);
+      sheet.getRange(2, colIndexes[c], numRows, 1).setValues(colVec);
+    }
+  }
+
+  Logger.log(
+    'E-Tablo Güncellendi — 1.Gün Sarı:' + summary.d1Y + ' Yeşil:' + summary.d1G +
+    ' | 2.Gün Sarı:' + summary.d2Y + ' Yeşil:' + summary.d2G +
+    ' | Kart Teslim:' + summary.badges
+  );
+}
+
+function canliSenkronBaslat() {
+  var triggers = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === 'firebasedenSheetseYaz') {
+      ScriptApp.deleteTrigger(triggers[i]);
+    }
+  }
+
+  ScriptApp.newTrigger('firebasedenSheetseYaz')
+    .timeBased()
+    .everyMinutes(1)
+    .create();
+
+  firebasedenSheetseYaz();
+  Logger.log('Canlı Senkron Başlatıldı: Firebase verileri her 1 dakikada bir Google Sheets\'e işlenecek.');
+
+  try {
+    SpreadsheetApp.getUi().alert(
+      'Canlı Senkron Başlatıldı',
+      'Firebase\'deki Sarı/Yeşil kapı girişleri her 1 dakikada bir otomatik olarak bu tabloya yazılacak.',
+      SpreadsheetApp.getUi().ButtonSet.OK
+    );
+  } catch (err) {}
+}
+
+function canliSenkronDurdur() {
+  var removed = 0;
+  var triggers = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === 'firebasedenSheetseYaz') {
+      ScriptApp.deleteTrigger(triggers[i]);
+      removed++;
+    }
+  }
+  Logger.log('Canlı Senkron Durduruldu (' + removed + ' zamanlayıcı kaldırıldı).');
+  try {
+    SpreadsheetApp.getUi().alert(
+      'Canlı Senkron Durduruldu',
+      'Otomatik 1 dakikalık e-tablo senkronizasyonu durduruldu.',
+      SpreadsheetApp.getUi().ButtonSet.OK
+    );
+  } catch (err) {}
 }

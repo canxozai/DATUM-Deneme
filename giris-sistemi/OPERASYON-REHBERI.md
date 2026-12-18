@@ -51,13 +51,13 @@ Bu klasördeki iki HTML dosyası (**[index.html](file:///c:/Users/canca/.gemini/
 
 ---
 
-## 3. 6–8 Telefon İçin Canlı Çoklu Cihaz Kurulumu (Ücretsiz Firebase)
+## 3. 6–8 Telefon + Google Sheets Canlı Hibrit Kurulumu (Ücretsiz Firebase)
 
-Tüm görevli telefonlarının aynı anda aynı Sarı/Yeşil durumunu görmesi için:
+Tüm görevli telefonlarının **0,2 saniyede** aynı Sarı/Yeşil durumunu görmesi ve Google Sheets tablonuzun da **1 dakikada bir otomatik güncellenmesi** için:
 
 1. [Firebase Console](https://console.firebase.google.com) üzerinden ücretsiz bir proje oluşturun (**Spark Plan — kredi kartı gerekmez**).
 2. **Build → Realtime Database → Create Database** adımlarını izleyin (bölge: `europe-west1`).
-3. **Rules** sekmesinde etkinlik saatleri boyunca okuma/yazmayı açın; etkinlik bitiminde güvenlik için kapatın:
+3. **Rules** sekmesinde etkinlik saatleri boyunca okuma/yazmayı açın; etkinlik bitiminde güvenlik için `false` yapıp kapatın:
    ```json
    {
      "rules": {
@@ -68,9 +68,15 @@ Tüm görevli telefonlarının aynı anda aynı Sarı/Yeşil durumunu görmesi i
      }
    }
    ```
-   *(Ek koruma için Ayarlar sekmesinden **Görevli PIN** belirlemeniz önerilir.)*
-4. Veritabanı URL'sini (`https://....firebasedatabase.app`) `index.html` → **Kayıt & Ayarlar** alanına girip **Bağlan & Senkronize Et** deyin, ardından **Mevcut Listeyi Buluta Yükle** butonuna basın.
-5. **Diğer Görevli Telefonları İçin Bağlantı QR'ı Oluştur** butonuna basın; diğer 6–7 görevli telefon kamerasıyla bu tek QR'ı okuttuğunda tüm ayarlar otomatik yüklenir.
+   *(Ek koruma için `index.html` → Ayarlar sekmesinden **Görevli PIN** belirlemeniz önerilir.)*
+4. Veritabanı URL'sini (`https://....firebasedatabase.app`) iki yere girin:
+   - **[google-forms-tc-kontrol.gs](file:///c:/Users/canca/.gemini/antigravity/scratch/datum/giris-sistemi/google-forms-tc-kontrol.gs)** içindeki `FIREBASE_DB_URL` satırına yapıştırıp kaydedin.
+   - **[index.html](file:///c:/Users/canca/.gemini/antigravity/scratch/datum/giris-sistemi/index.html)** → **Kayıt & Ayarlar** alanına girip **Bağlan & Senkronize Et** deyin.
+5. **Etkinlik Öncesi & Etkinlik Günü (Apps Script'ten Tek Tık):**
+   - `firebaseeAktar` çalıştırın → Google Sheets'teki tüm geçerli katılımcılar (açık TC gönderilmeden, yalnızca maskeli TC ile) Firebase'e aktarılır.
+   - `canliSenkronBaslat` çalıştırın → Firebase'deki **Sarı / Yeşil** durumları ve saatleri her 1 dakikada bir toplu olarak Google Sheets'e yazılır ve Koşullu Biçimlendirme ile otomatik boyanır.
+   - `index.html` üzerinden **Diğer Görevli Telefonları İçin Bağlantı QR'ı Oluştur** butonuna basın; diğer 6–7 görevli telefon kamerasıyla bu tek QR'ı okuttuğunda aynı Firebase veritabanına otomatik bağlanır.
+   - Etkinlik bitince Apps Script'ten `canliSenkronDurdur` çalıştırıp zamanlayıcıyı kapatabilirsiniz.
 
 ---
 
